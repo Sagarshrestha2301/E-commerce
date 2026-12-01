@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "@prisma/client": "^7.10.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.7.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.0-rc.36"
+  }
+}
