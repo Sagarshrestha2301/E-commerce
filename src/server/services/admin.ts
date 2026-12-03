@@ -431,18 +431,11 @@ export async function dashboardSummary() {
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const [
-    ordersToday,
-    revenueMonth,
-    pendingOrders,
-    paidOrders,
-    lowStock,
-    openReturns,
-    openComplaints,
-    recentOrders,
-    topProducts,
-    paymentBreakdown
-  ] = await Promise.all([
+  const since30 = new Date(now.getTime() - 29 * 86_400_000);
+  // Three small waves instead of one wide Promise.all: the dashboard never
+  // holds more than five pool connections, which keeps it stable on the small
+  // connection limits used by managed and Prisma Dev databases.
+  const [ordersToday, revenueMonth, pendingOrders, paidOrders, lowStock] = await Promise.all([
     prisma.order.count({ where: { placedAt: { gte: startOfDay } } }),
     prisma.order.aggregate({
       where: { placedAt: { gte: startOfMonth }, status: { notIn: ["cancelled", "returned"] } },
@@ -452,30 +445,87 @@ export async function dashboardSummary() {
     prisma.payment.count({ where: { status: "paid" } }),
     prisma.$queryRaw<{ count: bigint }[]>`
       SELECT COUNT(*)::bigint AS count FROM inventory WHERE on_hand_qty - reserved_qty <= 3
+    `
+  ]);
+
+  const [openReturns, openComplaints, recentOrders, topProducts, paymentBreakdown] =
+    await Promise.all([
+      prisma.returnRequest.count({
+        where: { status: { notIn: ["completed", "rejected", "cancelled"] } }
+      }),
+      prisma.complaint.count({ where: { status: { notIn: ["resolved", "closed"] } } }),
+      prisma.order.findMany({
+        include: { user: true, payments: true },
+        orderBy: { createdAt: "desc" },
+        take: 8
+      }),
+      prisma.orderItem.groupBy({
+        by: ["productName"],
+        _sum: { quantity: true, lineTotalPaisa: true },
+        orderBy: { _sum: { quantity: "desc" } },
+        take: 5
+      }),
+      prisma.payment.groupBy({
+        by: ["method"],
+        _count: { _all: true },
+        _sum: { amountPaisa: true },
+        where: { status: { in: ["paid", "partially_refunded", "refunded"] } }
+      })
+    ]);
+
+  const [ordersMonth, salesRows, refunds30, lowStockRows, pendingList] = await Promise.all([
+    prisma.order.count({ where: { placedAt: { gte: startOfMonth } } }),
+    prisma.$queryRaw<{ day: string; orders: bigint; gross: bigint }[]>`
+      SELECT to_char(day, 'YYYY-MM-DD') AS day,
+             COALESCE(COUNT(o.id), 0)::bigint AS orders,
+             COALESCE(SUM(o.grand_total_paisa), 0)::bigint AS gross
+        FROM generate_series(
+               date_trunc('day', now()) - interval '29 days',
+               date_trunc('day', now()),
+               interval '1 day'
+             ) AS day
+        LEFT JOIN orders o
+               ON date_trunc('day', o.placed_at) = day AND o.status <> 'cancelled'
+       GROUP BY day ORDER BY day
     `,
-    prisma.returnRequest.count({ where: { status: { notIn: ["completed", "rejected", "cancelled"] } } }),
-    prisma.complaint.count({ where: { status: { notIn: ["resolved", "closed"] } } }),
+    prisma.refund.aggregate({
+      where: { status: "completed", completedAt: { gte: since30 } },
+      _sum: { amountPaisa: true }
+    }),
+    prisma.$queryRaw<
+      { sku: string; product: string; slug: string; available: number }[]
+    >`
+      SELECT v.sku,
+             p.name AS product,
+             p.slug,
+             (i.on_hand_qty - i.reserved_qty)::int AS available
+        FROM inventory i
+        JOIN product_variants v ON v.id = i.variant_id
+        JOIN products p ON p.id = v.product_id
+       WHERE i.on_hand_qty - i.reserved_qty <= 3
+       ORDER BY available ASC, p.name ASC
+       LIMIT 5
+    `,
     prisma.order.findMany({
-      include: { user: true, payments: true },
-      orderBy: { createdAt: "desc" },
-      take: 8
-    }),
-    prisma.orderItem.groupBy({
-      by: ["productName"],
-      _sum: { quantity: true, lineTotalPaisa: true },
-      orderBy: { _sum: { quantity: "desc" } },
+      where: { status: "pending" },
+      include: { user: true },
+      orderBy: { placedAt: "asc" },
       take: 5
-    }),
-    prisma.payment.groupBy({
-      by: ["method"],
-      _count: { _all: true },
-      _sum: { amountPaisa: true },
-      where: { status: { in: ["paid", "partially_refunded", "refunded"] } }
     })
   ]);
+  const salesTrend = salesRows.map((row) => ({
+    day: row.day,
+    orders: Number(row.orders),
+    grossPaisa: Number(row.gross)
+  }));
+  const gross30Paisa = salesTrend.reduce((sum, row) => sum + row.grossPaisa, 0);
+  const orders30 = salesTrend.reduce((sum, row) => sum + row.orders, 0);
+  const refund30Paisa = Number(refunds30._sum.amountPaisa ?? 0);
+
   return {
     ordersToday,
     revenueMonthPaisa: Number(revenueMonth._sum.grandTotalPaisa ?? 0),
+    ordersMonth,
     pendingOrders,
     paidOrders,
     lowStockCount: Number((lowStock[0]?.count ?? 0n).toString()),
@@ -483,7 +533,14 @@ export async function dashboardSummary() {
     openComplaints,
     recentOrders,
     topProducts,
-    paymentBreakdown
+    paymentBreakdown,
+    gross30Paisa,
+    refund30Paisa,
+    net30Paisa: gross30Paisa - refund30Paisa,
+    orders30,
+    salesTrend,
+    lowStockItems: lowStockRows,
+    pendingOrderList: pendingList
   };
 }
 

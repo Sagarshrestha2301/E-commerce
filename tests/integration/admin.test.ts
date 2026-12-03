@@ -178,6 +178,30 @@ test("business reports render for permitted staff", async () => {
   assert.equal(denied.status, 403);
 });
 
+test("admin dashboard leads with net sales and the next actions", async () => {
+  const owner = await loginOwner();
+  const response = await owner.client.get("/admin");
+  assert.equal(response.status, 200);
+  assert.match(String(response.body), /Net sales, 30 days/);
+  assert.match(String(response.body), /Needs attention/);
+  assert.match(String(response.body), /Daily gross sales, last 30 days/);
+
+  const summary = await owner.client.get("/api/v1/admin/dashboard/summary");
+  assert.equal(summary.status, 200);
+  assert.equal(summary.body.data.salesTrend.length, 30);
+  for (const row of summary.body.data.salesTrend) {
+    assert.match(row.day, /^\d{4}-\d{2}-\d{2}$/);
+  }
+  assert.equal(
+    summary.body.data.net30Paisa,
+    summary.body.data.gross30Paisa - summary.body.data.refund30Paisa
+  );
+
+  const customer = await login();
+  const denied = await customer.client.get("/admin");
+  assert.doesNotMatch(String(denied.body), /Net sales, 30 days/);
+});
+
 test("order board renders the same authorised data as the table view", async () => {
   const owner = await loginOwner();
   const board = await owner.client.get("/admin/orders?view=board");
