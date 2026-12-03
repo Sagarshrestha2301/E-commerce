@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { guestCookieOptions, sessionCookieOptions } from "../../src/lib/cookies";
 import { ApiError } from "../../src/lib/errors";
-import { rateLimit, resetRateLimits } from "../../src/lib/rate-limit";
+import { checkRateLimit, rateLimit, resetRateLimits } from "../../src/lib/rate-limit";
 import { sendSms } from "../../src/lib/sms";
 
 test("session cookies are HttpOnly, Lax and Secure in production", () => {
@@ -71,4 +71,52 @@ test("rate limiter blocks after the window limit and resets", () => {
   assert.ok(blocked.retryAfterSeconds >= 1);
   assert.equal(rateLimit("k", 3, 60, now + 61_000).allowed, true);
   assert.equal(rateLimit("other", 3, 60, now).allowed, true);
+});
+
+test("shared Redis limiter is used when configured and falls back safely", async () => {
+  resetRateLimits();
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.example/";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let body = "";
+  let authorization = "";
+
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    calls += 1;
+    body = String(init?.body ?? "");
+    authorization = String(
+      (init?.headers as Record<string, string> | undefined)?.authorization ?? ""
+    );
+    return new Response(
+      JSON.stringify([{ result: calls }, { result: 1 }, { result: 42 }]),
+      { status: 200, headers: { "content-type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  try {
+    const first = await checkRateLimit("shared", 2, 60);
+    const second = await checkRateLimit("shared", 2, 60);
+    const blocked = await checkRateLimit("shared", 2, 60);
+
+    assert.equal(first.source, "redis");
+    assert.equal(first.allowed, true);
+    assert.equal(second.remaining, 0);
+    assert.equal(blocked.allowed, false);
+    assert.equal(blocked.retryAfterSeconds, 42);
+    assert.match(body, /INCR/);
+    assert.match(body, /aaram:rl:shared/);
+    assert.equal(authorization, "Bearer test-token");
+
+    globalThis.fetch = (async () => {
+      throw new Error("redis offline");
+    }) as typeof fetch;
+    const fallback = await checkRateLimit("fallback", 5, 60);
+    assert.equal(fallback.source, "local");
+    assert.equal(fallback.allowed, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  }
 });

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { REQUEST_ID_HEADER, logger } from "@/lib/logger";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -17,7 +17,7 @@ function clientIp(req: NextRequest): string {
  * Route handlers receive the id as the `x-request-id` request header, so it can
  * be stored on audit records and quoted to customers when investigating.
  */
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const requestId = req.headers.get(REQUEST_ID_HEADER)?.slice(0, 64) || crypto.randomUUID();
   const { pathname } = req.nextUrl;
   const started = Date.now();
@@ -29,13 +29,18 @@ export function middleware(req: NextRequest) {
         ? (process.env.RATE_LIMIT_AUTH_PER_MINUTE ?? 120)
         : (process.env.RATE_LIMIT_WRITE_PER_MINUTE ?? 600)
     );
-    const result = rateLimit(`${clientIp(req)}:${isAuth ? "auth" : "write"}`, limit, 60);
+    const result = await checkRateLimit(
+      `${clientIp(req)}:${isAuth ? "auth" : "write"}`,
+      limit,
+      60
+    );
     if (!result.allowed) {
       logger.warn("http.rate_limited", {
         requestId,
         method: req.method,
         path: pathname,
         limit,
+        store: result.source,
         retryAfterSeconds: result.retryAfterSeconds
       });
       const response = NextResponse.json(

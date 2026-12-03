@@ -69,7 +69,7 @@ notifications/complaints, and staff permissions, settings and reports.
 | IDOR / resource ownership | Automated | Addresses, profile, orders, payments and returns exercised in the integration suites |
 | Payment callback signature and replay protection | Automated | `tests/integration/payments.test.ts` (signature, amount, currency, replay, out-of-order, late capture) |
 | Upload validation | Open | Uploads are metadata-only; a signed-upload flow still has to be built before real image uploads |
-| Rate limiting across public mutations | Partial | `src/middleware.ts` limits every mutating API call per IP (auth bucket 120/min, writes 600/min, in-process only); OTP and complaints also have durable limits. Multi-instance deployments must back this with Redis |
+| Rate limiting across public mutations | Partial | `src/middleware.ts` limits every mutating API call per IP (auth bucket 120/min, writes 600/min). The window is shared through a Redis REST endpoint when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set, with an in-process fallback per instance; OTP and complaints also have durable limits. Set the two variables before scaling past one instance |
 | Structured logging and request IDs | Automated | `src/middleware.ts` issues `x-request-id` and logs one JSON line per API request; `src/instrumentation.ts` logs unhandled errors |
 | Production cookie/origin configuration | Open | `APP_BASE_URL` must be set to the real origin; HTTPS enforced at hosting |
 
