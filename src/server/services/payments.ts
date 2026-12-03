@@ -295,8 +295,13 @@ export async function handleProviderCallback(input: {
 
     const result = await prisma.$transaction(async (tx) => {
       if (input.status === "failure") {
-        await tx.payment.update({ where: { id: payment.id }, data: { status: "failed" } });
-        return { status: "failed" };
+        // Only a payment that has not settled may fail. A late/out-of-order
+        // failure event must never regress a paid or refunded payment.
+        const changed = await tx.payment.updateMany({
+          where: { id: payment.id, status: "pending" },
+          data: { status: "failed" }
+        });
+        return { status: changed.count > 0 ? "failed" : "ignored" };
       }
       return applySuccessfulPayment(tx, payment.id, input.transactionId);
     });
@@ -393,6 +398,12 @@ export async function completeRefund(
     const found = await tx.refund.findUnique({ where: { publicId: refundPublicId } });
     if (!found) throw errors.notFound("Refund not found");
     if (found.status === "completed") return { status: "completed" };
+    // Cash refunds leave the payment system, so the bank transfer must be
+    // traceable before the refund is recorded as completed.
+    const reference = bankReference ?? found.bankReference;
+    if (found.method === "bank_transfer" && !reference) {
+      throw errors.badRequest("Record the bank transfer reference before completing this refund");
+    }
     if (!["pending", "processing"].includes(found.status)) {
       throw errors.conflict("This refund cannot be completed");
     }
@@ -401,7 +412,7 @@ export async function completeRefund(
       data: {
         status: "completed",
         completedAt: new Date(),
-        bankReference: bankReference ?? found.bankReference,
+        bankReference: reference,
         providerRefundId: found.method === "original_payment" ? `RF-${randomToken(8)}` : null
       }
     });

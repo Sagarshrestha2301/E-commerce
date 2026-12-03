@@ -8,10 +8,11 @@ import { errors } from "@/lib/errors";
 import { normalizePhone } from "@/lib/phone";
 import { otpCode, randomToken, sha256 } from "@/lib/ids";
 import { CUSTOMER_ROLE, OWNER_ROLE, type Permission } from "@/lib/permissions";
+import { sendSms } from "@/lib/sms";
+import { SESSION_DAYS, guestCookieOptions, sessionCookieOptions } from "@/lib/cookies";
 
 export const SESSION_COOKIE = "session_token";
 export const GUEST_CART_COOKIE = "cart_token";
-const SESSION_DAYS = 30;
 const OTP_TTL_MINUTES = 5;
 const OTP_RESEND_SECONDS = 30;
 const OTP_MAX_ATTEMPTS = 5;
@@ -48,27 +49,10 @@ async function sendOtp(phone: string, code: string): Promise<void> {
     console.info(`[otp] development code generated for ${phone.slice(0, 7)}***`);
     return;
   }
-  const url = process.env.SMS_API_URL;
-  const key = process.env.SMS_API_KEY;
-  if (!url || !key) {
-    throw errors.server("SMS provider is not configured");
-  }
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${key}`
-    },
-    body: JSON.stringify({
-      to: phone,
-      message: `Your verification code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes.`
-    }),
-    signal: AbortSignal.timeout(10_000)
+  await sendSms({
+    to: phone,
+    message: `Your verification code is ${code}. It expires in ${OTP_TTL_MINUTES} minutes.`
   });
-  if (!response.ok) {
-    console.error("[otp] SMS provider failed", response.status);
-    throw errors.server("Could not send the verification code");
-  }
 }
 
 export async function requestOtp(input: string) {
@@ -168,13 +152,7 @@ export async function createSession(userId: bigint) {
     }
   });
   const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    expires: expiresAt
-  });
+  store.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
 }
 
 export async function revokeSession() {
@@ -254,13 +232,7 @@ export async function ensureGuestCartToken(): Promise<string> {
   const existing = store.get(GUEST_CART_COOKIE)?.value;
   if (existing) return existing;
   const token = randomToken(32);
-  store.set(GUEST_CART_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30
-  });
+  store.set(GUEST_CART_COOKIE, token, guestCookieOptions());
   return token;
 }
 

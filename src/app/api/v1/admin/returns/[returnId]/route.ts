@@ -20,7 +20,7 @@ export async function GET(
       adminNote: request.adminNote,
       items: request.items.map((item) => ({
         id: Number(item.id),
-        orderItemId: item.orderItemId.toString(),
+        orderItemId: item.orderItem.publicId,
         productName: item.orderItem.productName,
         sku: item.orderItem.sku,
         quantity: item.quantity,

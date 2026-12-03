@@ -1,4 +1,8 @@
 {
+  "engines": {
+    "node": ">=22.0.0 <27"
+  },
+  "packageManager": "npm@10",
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -40,9 +44,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "security": "node scripts/security-scan.mjs",
+    "check": "npm run lint && npm run typecheck && npm test",
     "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "test": "tsx --test tests/unit/*.test.ts"
+    "test": "tsx --test tests/unit/*.test.ts",
+    "test:integration": "tsx --test --test-concurrency=1 tests/integration/*.test.ts"
   }
 }

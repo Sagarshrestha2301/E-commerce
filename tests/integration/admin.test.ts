@@ -1,0 +1,182 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { Client, closeDb, login, loginOwner, sql, sqlOne, uniquePhone } from "./helpers";
+
+after(closeDb);
+
+async function createStaff(roleCodes: string[] = ["staff"]) {
+  const owner = await loginOwner();
+  const phone = uniquePhone();
+  const created = await owner.client.post("/api/v1/admin/staff", {
+    phone,
+    displayName: "Integration Staff",
+    roleCodes
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  return { owner, phone, id: created.body.data.id as string };
+}
+
+test("staff permissions are enforced per endpoint", async () => {
+  const { phone } = await createStaff(["staff"]);
+  const staff = await login(new Client(), phone);
+
+  assert.equal((await staff.client.get("/api/v1/admin/orders")).status, 200);
+  assert.equal((await staff.client.get("/api/v1/admin/settings")).status, 403);
+  assert.equal((await staff.client.get("/api/v1/admin/staff")).status, 403);
+  const updateSettings = await staff.client.patch("/api/v1/admin/settings", {
+    "orders.codConfirmationHours": 24
+  });
+  assert.equal(updateSettings.status, 403);
+});
+
+test("settings reject unknown keys, wrong types and out-of-range values", async () => {
+  const owner = await loginOwner();
+  const unknown = await owner.client.patch("/api/v1/admin/settings", { "cart.maxPerItem": 10 });
+  assert.equal(unknown.status, 400);
+
+  const wrongType = await owner.client.patch("/api/v1/admin/settings", {
+    "orders.codConfirmationHours": "24"
+  });
+  assert.equal(wrongType.status, 400);
+
+  const outOfRange = await owner.client.patch("/api/v1/admin/settings", {
+    "orders.onlineReservationMinutes": 0
+  });
+  assert.equal(outOfRange.status, 400);
+
+  const fractional = await owner.client.patch("/api/v1/admin/settings", {
+    "orders.exchangeWindowDays": 2.5
+  });
+  assert.equal(fractional.status, 400);
+
+  const valid = await owner.client.patch("/api/v1/admin/settings", {
+    "orders.codConfirmationHours": 48
+  });
+  assert.equal(valid.status, 200, JSON.stringify(valid.body));
+  assert.equal(valid.body.data["orders.codConfirmationHours"], 48);
+
+  const audit = await sqlOne<{ count: string }>(
+    "SELECT count(*) FROM audit_logs WHERE action = 'settings.updated'"
+  );
+  assert.ok(Number(audit?.count) >= 1);
+
+  await owner.client.patch("/api/v1/admin/settings", { "orders.codConfirmationHours": 24 });
+});
+
+test("the last active owner cannot be demoted or deactivated", async () => {
+  const owner = await loginOwner();
+  const list = await owner.client.get("/api/v1/admin/staff");
+  const ownerRow = list.body.data.find((member: { phone: string }) => member.phone === owner.phone);
+  assert.ok(ownerRow);
+
+  const demote = await owner.client.request(
+    `/api/v1/admin/staff/${ownerRow.id}/roles`,
+    { method: "PUT", body: { roleCodes: ["staff"] } }
+  );
+  assert.equal(demote.status, 409);
+
+  const selfDeactivate = await owner.client.post(
+    `/api/v1/admin/staff/${ownerRow.id}/deactivate`,
+    {}
+  );
+  assert.equal(selfDeactivate.status, 400);
+});
+
+test("deactivating staff revokes their sessions and blocks new logins", async () => {
+  const { id, phone } = await createStaff(["staff"]);
+  const staff = await login(new Client(), phone);
+  assert.equal((await staff.client.get("/api/v1/admin/orders")).status, 200);
+
+  const owner = await loginOwner();
+  const deactivated = await owner.client.post(`/api/v1/admin/staff/${id}/deactivate`, {});
+  assert.equal(deactivated.status, 200, JSON.stringify(deactivated.body));
+
+  const session = await staff.client.get("/api/v1/auth/session");
+  assert.equal(session.body.data, null);
+
+  await sql("UPDATE otp_challenges SET created_at = now() - interval '5 minutes' WHERE phone_e164 = $1", [
+    phone
+  ]);
+  const retry = new Client();
+  const requested = await retry.post("/api/v1/auth/otp/request", { phone });
+  assert.equal(requested.status, 200);
+  const verified = await retry.post("/api/v1/auth/otp/verify", {
+    phone,
+    code: requested.body.data.devCode
+  });
+  assert.equal(verified.status, 403);
+
+  const audit = await sqlOne<{ count: string }>(
+    "SELECT count(*) FROM audit_logs WHERE action = 'staff.deactivated' AND entity_id = $1",
+    [id]
+  );
+  assert.equal(Number(audit?.count), 1);
+});
+
+test("role permissions can be edited and unknown permissions are rejected", async () => {
+  const owner = await loginOwner();
+  const code = `temp-${Date.now().toString(36)}`;
+  const created = await owner.client.post("/api/v1/admin/roles", {
+    code,
+    name: "Temporary role",
+    permissions: ["dashboard.read"]
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+
+  const invalid = await owner.client.request(`/api/v1/admin/roles/${code}/permissions`, {
+    method: "PUT",
+    body: { permissions: ["dashboard.read", "orders.destroy"] }
+  });
+  assert.equal(invalid.status, 400);
+
+  const updated = await owner.client.request(`/api/v1/admin/roles/${code}/permissions`, {
+    method: "PUT",
+    body: { permissions: ["dashboard.read", "orders.read"] }
+  });
+  assert.equal(updated.status, 200, JSON.stringify(updated.body));
+
+  const roles = await owner.client.get("/api/v1/admin/roles");
+  const role = roles.body.data.find((entry: { code: string }) => entry.code === code);
+  assert.deepEqual([...role.permissions].sort(), ["dashboard.read", "orders.read"]);
+
+  const audit = await sqlOne<{ count: string }>(
+    "SELECT count(*) FROM audit_logs WHERE action = 'role.permissions_updated'"
+  );
+  assert.ok(Number(audit?.count) >= 1);
+});
+
+test("business reports render for permitted staff", async () => {
+  const owner = await loginOwner();
+  for (const report of [
+    "sales",
+    "revenue",
+    "inventory",
+    "products",
+    "refunds",
+    "cod-settlements"
+  ]) {
+    const response = await owner.client.get(`/api/v1/admin/reports/${report}`);
+    assert.equal(response.status, 200, `${report}: ${JSON.stringify(response.body)}`);
+  }
+  const unknown = await owner.client.get("/api/v1/admin/reports/nonsense");
+  assert.equal(unknown.status, 404);
+
+  const customer = await login();
+  const denied = await customer.client.get("/api/v1/admin/reports/sales");
+  assert.equal(denied.status, 403);
+});
+
+test("audit trail is readable and records sensitive operations", async () => {
+  const owner = await loginOwner();
+  const response = await owner.client.get("/api/v1/admin/audit-logs");
+  assert.equal(response.status, 200);
+  const actions = new Set(
+    response.body.data.map((entry: { action: string }) => entry.action)
+  );
+  assert.ok(actions.has("settings.updated"));
+  assert.ok(actions.has("staff.deactivated") || actions.has("staff.created"));
+
+  const customer = await login();
+  assert.equal((await customer.client.get("/api/v1/admin/audit-logs")).status, 403);
+});

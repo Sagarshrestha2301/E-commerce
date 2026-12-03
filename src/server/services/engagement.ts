@@ -8,7 +8,7 @@ export async function submitReview(
 ) {
   const orderItem = await prisma.orderItem.findFirst({
     where: {
-      id: BigInt(input.orderItemId),
+      publicId: input.orderItemId,
       order: { userId, status: { in: ["delivered", "completed"] } }
     },
     include: { order: true, product: true }

@@ -35,6 +35,12 @@ export default async function AdminOrderDetailPage({
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
+        <Link href={`/admin/orders/${order.id}/invoice`} className="btn btn-outline">
+          Invoice
+        </Link>
+        <Link href={`/admin/orders/${order.id}/packing-slip`} className="btn btn-outline">
+          Packing slip
+        </Link>
         {order.status === "pending" ? (
           <AdminActionButton endpoint={`/api/v1/admin/orders/${order.id}/confirm`} label="Confirm order" />
         ) : null}

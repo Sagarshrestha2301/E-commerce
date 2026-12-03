@@ -160,12 +160,17 @@ export async function listProducts(query: CatalogQuery, page = 1, limit = 24) {
   };
 
   if (query.inStock) {
-    where.variants = {
-      some: {
-        isActive: true,
-        inventory: { is: { onHandQty: { gt: 0 } } }
-      }
-    };
+    // "In stock" means on-hand minus reserved is positive. Prisma cannot
+    // compare two columns, so collect the ids that actually have available
+    // units; this keeps pagination totals correct as well.
+    const available = await prisma.$queryRaw<{ id: bigint }[]>`
+      SELECT DISTINCT p.id
+        FROM products p
+        JOIN product_variants v ON v.product_id = p.id AND v.is_active = true
+        JOIN inventory i ON i.variant_id = v.id
+       WHERE i.on_hand_qty - i.reserved_qty > 0
+    `;
+    where.id = { in: available.map((row) => row.id) };
   }
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =

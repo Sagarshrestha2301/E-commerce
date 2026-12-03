@@ -15,6 +15,7 @@ provider, courier, hosting).
 npm run typecheck
 npm run lint
 npm test
+npm run test:integration
 npm run build
 npm run security
 node scripts/smoke.mjs http://localhost:3000
@@ -29,6 +30,13 @@ starts failing once that date passes.
 `scripts/smoke.mjs` is the HTTP end-to-end gate. It needs a migrated and
 seeded database, a running server and `OTP_DEV_MODE=true`.
 
+`npm run test:integration` runs nine suites (71 checks) against the same
+running app and database. It covers OTP/session/CSRF/ownership, catalog
+publishing and search safety, cart and reservation invariants, checkout
+idempotency and rollback, provider callbacks and refunds, dispatch and
+delivery outcomes, returns/exchanges/refunds, wishlist/reviews/
+notifications/complaints, and staff permissions, settings and reports.
+
 ## Functional QA
 
 | Item | Status | Evidence / gap |
@@ -36,13 +44,13 @@ seeded database, a running server and `OTP_DEV_MODE=true`.
 | Storefront browse → product → cart → checkout quote | Automated | `scripts/smoke.mjs` |
 | COD order placement, idempotent retry, COD confirmation | Automated | `scripts/smoke.mjs` |
 | Online payment journey (eSewa/Khalti) | Partial | Sandbox simulator only; no real provider adapter or credentials |
-| Order cancellation | Unit | State-machine tests in `tests/unit/order-status.test.ts` |
-| Courier dispatch, delivery exceptions, handover | Partial | Service-level rules and admin pages; no browser E2E |
-| Returns, exchanges, refunds | Partial | Service rules and admin pages; no browser E2E |
-| Admin permissions and operations | Partial | All 39 admin API routes call a permission guard; smoke asserts a customer cannot use the admin API. No per-role matrix test |
+| Order cancellation | Automated | `tests/unit/order-status.test.ts` and `tests/integration/checkout-orders.test.ts` |
+| Courier dispatch, delivery exceptions, handover | Automated | `tests/integration/fulfillment.test.ts` (transitions, handover once, payment guard, failed-attempt state) |
+| Returns, exchanges, refunds | Automated | `tests/integration/returns-refunds.test.ts` (eligibility, window, restock, exchange, refunds) |
+| Admin permissions and operations | Automated | All 39 admin API routes call a permission guard; `tests/integration/admin.test.ts` checks role boundaries, last-owner guard, deactivation and settings validation |
 | Mobile and desktop layouts | Not verified | Responsive CSS exists; this pass did not include a visual review |
 | Empty/error/loading states | Partial | Branded `error.tsx` and `not-found.tsx`; empty states exist per page, not systematically reviewed |
-| Invoice and packing-slip output | Not re-verified | Implemented in Milestone 7; no automated content assertion |
+| Invoice and packing-slip output | Automated | `tests/integration/fulfillment.test.ts` asserts both printable pages render and are staff-only |
 | Admin pages render with real data | Automated | 18 admin pages plus order and product detail in `scripts/smoke.mjs` |
 | Customer pages render with real data | Automated | 19 customer pages in `scripts/smoke.mjs` |
 
@@ -55,13 +63,14 @@ seeded database, a running server and `OTP_DEV_MODE=true`.
 | `.env` never tracked | Automated | `npm run security` |
 | Security headers (nosniff, frame deny, referrer, permissions, HSTS) | Configured | `next.config.ts` |
 | Session cookies httpOnly/lax/secure-in-production | Configured | `src/lib/auth.ts` |
-| OTP hashed, attempt limits, resend cooldown | Implemented | `src/lib/auth.ts`; no automated test |
-| Same-origin check on cookie-authenticated mutations | Implemented | `assertSameOrigin` in 48 route files |
-| Authorization on admin routes | Implemented | Permission guard in all 39 admin API routes |
-| IDOR / resource ownership | Implemented | Service-level ownership filters; only the admin-boundary case is smoke-tested |
-| Payment callback signature and replay protection | Implemented | HMAC verification plus unique provider event keys; no automated test |
+| OTP hashed, attempt limits, resend cooldown | Automated | `tests/integration/auth.test.ts` |
+| Same-origin check on cookie-authenticated mutations | Automated | `tests/integration/auth.test.ts` (untrusted Origin rejected) |
+| Authorization on admin routes | Automated | Permission guard in all 39 admin API routes; role boundary exercised in `tests/integration/admin.test.ts` |
+| IDOR / resource ownership | Automated | Addresses, profile, orders, payments and returns exercised in the integration suites |
+| Payment callback signature and replay protection | Automated | `tests/integration/payments.test.ts` (signature, amount, currency, replay, out-of-order, late capture) |
 | Upload validation | Open | Uploads are metadata-only; a signed-upload flow still has to be built before real image uploads |
-| Rate limiting across public mutations | Partial | OTP request/verify and complaints are limited; checkout, payment attempts and reviews are not |
+| Rate limiting across public mutations | Partial | `src/middleware.ts` limits every mutating API call per IP (auth bucket 120/min, writes 600/min, in-process only); OTP and complaints also have durable limits. Multi-instance deployments must back this with Redis |
+| Structured logging and request IDs | Automated | `src/middleware.ts` issues `x-request-id` and logs one JSON line per API request; `src/instrumentation.ts` logs unhandled errors |
 | Production cookie/origin configuration | Open | `APP_BASE_URL` must be set to the real origin; HTTPS enforced at hosting |
 
 ## Performance QA
@@ -97,9 +106,9 @@ No measurements have been taken yet. Before launch, record:
 | Controlled COD order end to end | Passed (`scripts/smoke.mjs`) |
 | Payment and refund reconciliation | Open — sandbox only |
 | Courier booking and handover | Open — manual workflow |
-| Admin permission walkthrough | Partial — boundary checked, roles not |
+| Admin permission walkthrough | Passed against automated role checks; a human walkthrough is still recommended |
 | Backup and restore drill | Blocked — the local `pg_dump` client (18.6) cannot dump the Prisma dev server (PostgreSQL 19); use a matching client on staging |
-| Monitoring and health endpoint | Partial — `/api/health` reports database reachability |
+| Monitoring and health endpoint | Partial — `/api/health` reports database reachability and structured request logs exist; no external error-monitoring service is wired |
 | Rollback / maintenance plan | Open |
 
 ## Known accepted dependency findings
@@ -114,8 +123,8 @@ Prisma 8 is stable.
 
 ## Exit criteria
 
-- [ ] No unresolved critical/high severity defects.
-- [x] Critical purchase, inventory and COD tests pass (`npm test`, smoke).
+- [x] No unresolved critical/high severity defects found by the automated suites (four defects were found and fixed in this pass).
+- [x] Critical purchase, inventory, payment, return and COD tests pass (`npm test`, `npm run test:integration`, smoke).
 - [x] Dependency and secret scanning wired into the release checks.
 - [ ] Real payment and courier integrations verified in sandbox.
 - [ ] Business/legal prerequisites confirmed by professionals.

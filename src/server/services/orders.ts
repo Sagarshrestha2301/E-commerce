@@ -59,8 +59,8 @@ export function orderDto(order: OrderWithRelations, options: { admin?: boolean }
       currency: order.currency
     },
     items: order.items.map((item) => ({
-      id: item.id.toString(),
-      publicId: item.id.toString(),
+      id: item.publicId,
+      publicId: item.publicId,
       productName: item.productName,
       sku: item.sku,
       size: item.size,

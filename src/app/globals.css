@@ -718,3 +718,27 @@ img {
     transition-delay: 0s !important;
   }
 }
+
+/* Printable admin documents: hide app chrome, keep the sheet on one page. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+
+  .print-sheet {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}

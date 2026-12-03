@@ -38,7 +38,7 @@ function returnDto(request: NonNullable<ReturnWithRelations>) {
     completedAt: request.completedAt?.toISOString() ?? null,
     items: request.items.map((item) => ({
       id: Number(item.id),
-      orderItemId: item.orderItemId.toString(),
+      orderItemId: item.orderItem.publicId,
       productName: item.orderItem.productName,
       sku: item.orderItem.sku,
       quantity: item.quantity,
@@ -99,7 +99,7 @@ export async function getReturnEligibility(userId: bigint, orderPublicId: string
     exchangeWindowOpen,
     exchangeWindowDays: exchangeDays,
     items: order.items.map((item) => ({
-      orderItemId: item.id.toString(),
+      orderItemId: item.publicId,
       productName: item.productName,
       sku: item.sku,
       size: item.size,
@@ -169,7 +169,7 @@ export async function createReturnRequest(
   }> = [];
 
   for (const requested of input.items) {
-    const orderItem = order.items.find((item) => item.id.toString() === requested.orderItemId);
+    const orderItem = order.items.find((item) => item.publicId === requested.orderItemId);
     if (!orderItem) throw errors.badRequest("An item does not belong to this order");
     const remaining =
       orderItem.quantity - (claimed.get(Number(orderItem.id)) ?? 0);

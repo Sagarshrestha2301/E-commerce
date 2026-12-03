@@ -1,7 +1,7 @@
 import { handle, ok, assertSameOrigin } from "@/lib/api";
 import { requirePermission } from "@/lib/auth";
 import { settingsSchema } from "@/lib/validation";
-import { getSettings, setSetting } from "@/lib/settings";
+import { getSettings, setSetting, validateSettingPatch } from "@/lib/settings";
 import { recordAudit } from "@/lib/audit";
 
 export async function GET() {
@@ -16,6 +16,7 @@ export async function PATCH(req: Request) {
     assertSameOrigin(req);
     const auth = await requirePermission("settings.manage");
     const input = settingsSchema.parse(await req.json());
+    validateSettingPatch(input);
     for (const [key, value] of Object.entries(input)) {
       await setSetting(key, value, auth.userId);
     }

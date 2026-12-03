@@ -1,6 +1,9 @@
 import { requireAdminPage } from "@/lib/admin-page";
+import { PERMISSIONS } from "@/lib/permissions";
 import { listRoles, listStaff } from "@/server/services/admin";
 import { StaffForm } from "@/components/admin/StaffForm";
+import { RolePermissionEditor } from "@/components/admin/RolePermissionEditor";
+import { AdminActionButton } from "@/components/admin/AdminActionButton";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +21,7 @@ export default async function AdminStaffPage() {
 
       <div className="mt-6 overflow-x-auto card">
         <table className="table">
-          <thead><tr><th>Name</th><th>Phone</th><th>Roles</th><th>Active</th></tr></thead>
+          <thead><tr><th>Name</th><th>Phone</th><th>Roles</th><th>Active</th><th></th></tr></thead>
           <tbody>
             {staff.map((member) => (
               <tr key={member.publicId}>
@@ -26,6 +29,18 @@ export default async function AdminStaffPage() {
                 <td>{member.phone}</td>
                 <td>{member.roles.map((entry) => entry.role.name).join(", ")}</td>
                 <td>{member.isActive ? "Yes" : "No"}</td>
+                <td>
+                  {member.isActive ? (
+                    <AdminActionButton
+                      endpoint={`/api/v1/admin/staff/${member.publicId}/deactivate`}
+                      label="Deactivate"
+                      variant="danger"
+                      confirmText="Deactivate this account and sign it out everywhere?"
+                    />
+                  ) : (
+                    <span className="text-[10px] text-[var(--muted)]">Inactive</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -37,23 +52,19 @@ export default async function AdminStaffPage() {
         <StaffForm roles={roles.map((role) => ({ code: role.code, name: role.name }))} />
       </div>
 
-      <h2 className="mt-10 text-xl">Roles</h2>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        {roles.map((role) => (
-          <div key={role.code} className="card p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm">{role.name} <span className="text-[10px] text-[var(--muted)]">({role.code})</span></p>
-              <span className="badge">{role._count.users} users</span>
-            </div>
-            <p className="mt-2 text-[11px] leading-5 text-[var(--muted)]">
-              {role.permissions.map((entry) => entry.permission.code).join(", ") || "No permissions"}
-            </p>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 text-[10px] text-[var(--muted)]">
-        Role permission changes are available through <code>PUT /api/v1/admin/roles/{"{code}"}/permissions</code> and are audit logged.
+      <h2 className="mt-10 text-xl">Permission matrix</h2>
+      <p className="mt-1 text-[11px] text-[var(--muted)]">
+        Tick a permission to grant it to a role. Permissions are enforced on every admin API
+        call, not only in the interface.
       </p>
+      <RolePermissionEditor
+        roles={roles.map((role) => ({
+          code: role.code,
+          name: role.name,
+          permissions: role.permissions.map((entry) => entry.permission.code)
+        }))}
+        permissions={PERMISSIONS}
+      />
     </div>
   );
 }

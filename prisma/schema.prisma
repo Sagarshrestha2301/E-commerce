@@ -403,7 +403,7 @@ model StockReservation {
   expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
   consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(6)
   releasedAt    DateTime? @map("released_at") @db.Timestamptz(6)
-  releaseReason String?   @map("release_reason") @db.VarChar(40)
+  releaseReason String?   @map("release_reason") @db.VarChar(255)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
@@ -473,6 +473,7 @@ model Order {
 
 model OrderItem {
   id               BigInt   @id @default(autoincrement())
+  publicId         String   @unique @default(uuid()) @db.Uuid @map("public_id")
   orderId          BigInt   @map("order_id")
   productId        BigInt?  @map("product_id")
   variantId        BigInt?  @map("variant_id")

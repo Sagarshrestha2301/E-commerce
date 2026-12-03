@@ -634,6 +634,51 @@ export async function listRoles() {
   });
 }
 
+/**
+ * Deactivates a staff account, revoking every live session. Guards: an admin
+ * cannot deactivate themselves, and the last active owner cannot be removed.
+ */
+export async function deactivateStaff(adminId: bigint, userPublicId: string) {
+  const user = await prisma.user.findUnique({
+    where: { publicId: userPublicId },
+    include: { roles: { include: { role: true } } }
+  });
+  if (!user) throw errors.notFound("Staff member not found");
+  if (user.id === adminId) {
+    throw errors.badRequest("You cannot deactivate your own account");
+  }
+  const codes = user.roles.map((entry) => entry.role.code);
+  if (!codes.includes(OWNER_ROLE) && !codes.includes(STAFF_ROLE)) {
+    throw errors.badRequest("This account is not a staff member");
+  }
+  if (codes.includes(OWNER_ROLE) && user.isActive) {
+    const owners = await prisma.userRole.count({
+      where: { role: { code: OWNER_ROLE }, user: { isActive: true } }
+    });
+    if (owners <= 1) throw errors.conflict("The last active owner cannot be deactivated");
+  }
+
+  await prisma.$transaction([
+    prisma.userSession.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() }
+    }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: { isActive: false, deactivatedAt: new Date() }
+    })
+  ]);
+  await recordAudit({
+    actorUserId: adminId,
+    action: "staff.deactivated",
+    entityType: "user",
+    entityId: user.publicId,
+    before: { roles: codes },
+    after: { isActive: false }
+  });
+  return { status: "deactivated" };
+}
+
 export async function createRole(
   adminId: bigint,
   input: { code: string; name: string; description?: string | null; permissions: string[] }

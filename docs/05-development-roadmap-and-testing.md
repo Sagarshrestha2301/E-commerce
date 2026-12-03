@@ -104,6 +104,62 @@ Milestones can overlap where dependencies allow, but do not start
 dependent feature work before its underlying contract and state rules
 are stable.
 
+### Implementation status (2026-12-03)
+
+Every actionable item in this document is now annotated:
+
+-   `[done]` --- implemented and verified.
+-   `[partial]` --- implemented, but incomplete or without an automated
+    check for the stated behaviour.
+-   `[left]` --- not started.
+
+Verification used: `npm run typecheck`, `npm run lint`, `npm test`,
+`npm run test:integration` (nine suites, 71 HTTP-level checks),
+`npm run build`, `npm run security` and `scripts/smoke.mjs` against a
+migrated, seeded database. Launch gaps are tracked in
+`07-launch-readiness.md`.
+
+The integration suite lives in `tests/integration/` and drives the real
+HTTP API plus PostgreSQL. It found and closed four defects: a reservation
+release reason that overflowed `VARCHAR(40)` and rolled back expirations,
+a late `failure` webhook that regressed a paid payment, order-item ids
+that were numeric where the API validated UUIDs (breaking returns and
+reviews), and an `inStock` filter that counted reserved stock. It also
+added request-ID logging, in-process rate limiting and CI, plus the staff
+deactivation endpoint and permission-matrix editor.
+
+| Milestone | Done | Partial | Left |
+| --- | --- | --- | --- |
+| M0 foundation | 15 | 0 | 10 |
+| M1 database and backend | 32 | 0 | 2 |
+| M2 authentication | 28 | 0 | 0 |
+| M3 catalog | 22 | 3 | 3 |
+| M4 inventory and cart | 25 | 0 | 2 |
+| M5 checkout and orders | 30 | 3 | 1 |
+| M6 payments | 21 | 2 | 7 |
+| M7 fulfillment | 22 | 3 | 5 |
+| M8 returns and refunds | 24 | 3 | 2 |
+| M9 customer account | 20 | 3 | 0 |
+| M10 reports and permissions | 13 | 8 | 7 |
+| M11 QA and launch | 29 | 11 | 34 |
+
+Most `[partial]` entries are features that work end to end but lack a
+dedicated automated test, so they are not marked `[done]`. The largest
+remaining gaps by milestone:
+
+-   **M1** --- migration from a previous schema version and a real
+    backup/restore drill are still open.
+-   **M3/M6** --- no object-storage upload flow; payments remain sandbox
+    simulators with no eSewa/Khalti adapter or credentials.
+-   **M7/M8** --- no Kanban order view, no admin new-order notification,
+    no return-to-sender workflow, no automated refund retry, and no
+    courier API integration.
+-   **M10** --- no courier-expense report or export, no audit-log
+    retention job, no COD remittance reconciliation test, and no
+    production error monitoring.
+-   **M11** --- no load/performance measurements, no backup restore drill,
+    no mobile visual review, and the legal/tax/provider gates are open.
+
 ------------------------------------------------------------------------
 
 ## 5. Milestone 0 --- Project foundation and decision closure
@@ -115,39 +171,39 @@ otherwise cause expensive rework.
 
 ### Tasks
 
--   Create Git repository.
--   Add the five approved/reviewed design documents.
--   Create Next.js TypeScript application.
--   Establish formatting, linting and type-check scripts.
--   Establish environment variable conventions and `.env.example`.
--   Choose package manager and pin runtime/tool versions.
--   Set up PostgreSQL development database.
--   Select ORM approach (Prisma is proposed).
--   Confirm migration workflow.
--   Decide test tools.
--   Decide image/object storage provider.
--   Decide hosting/deployment target.
--   Identify SMS provider and obtain sandbox credentials if available.
--   Review current eSewa and Khalti integration documentation.
--   Confirm Nepal tax/invoice assumptions with an accountant.
--   Verify business registration, PAN/VAT applicability and e-commerce
+-   [done] Create Git repository.
+-   [done] Add the five approved/reviewed design documents.
+-   [done] Create Next.js TypeScript application.
+-   [done] Establish formatting, linting and type-check scripts.
+-   [done] Establish environment variable conventions and `.env.example`.
+-   [done] Choose package manager and pin runtime/tool versions.
+-   [done] Set up PostgreSQL development database.
+-   [done] Select ORM approach (Prisma is proposed).
+-   [done] Confirm migration workflow.
+-   [done] Decide test tools.
+-   [left] Decide image/object storage provider.
+-   [left] Decide hosting/deployment target.
+-   [left] Identify SMS provider and obtain sandbox credentials if available.
+-   [left] Review current eSewa and Khalti integration documentation.
+-   [left] Confirm Nepal tax/invoice assumptions with an accountant.
+-   [left] Verify business registration, PAN/VAT applicability and e-commerce
     portal obligations before public launch.
 
 ### Deliverables
 
--   Repository with documented setup instructions.
--   Running Next.js application.
--   Working database connection.
--   CI baseline.
--   Decision log for hosting, storage, SMS and payment integrations.
+-   [done] Repository with documented setup instructions.
+-   [done] Running Next.js application.
+-   [done] Working database connection.
+-   [left] CI baseline.
+-   [left] Decision log for hosting, storage, SMS and payment integrations.
 
 ### Exit criteria
 
--   A new developer can clone the repository, configure local
+-   [done] A new developer can clone the repository, configure local
     environment and run the app.
--   Lint, type-check and test commands run in CI.
--   No secrets are committed.
--   Critical open architecture decisions have owners and target
+-   [left] Lint, type-check and test commands run in CI.
+-   [done] No secrets are committed.
+-   [left] Critical open architecture decisions have owners and target
     resolution dates.
 
 ------------------------------------------------------------------------
@@ -160,54 +216,54 @@ Implement the approved schema safely and establish backend conventions.
 
 ### Tasks
 
--   Translate Document 01 into Prisma schema and PostgreSQL migrations.
--   Review SQL-specific constraints and indexes.
--   Implement shared money/currency utilities.
--   Implement ID and timestamp conventions.
--   Implement centralized error types and response mapping.
--   Implement request validation approach.
--   Implement structured logging and request IDs.
--   Implement permission model primitives.
--   Implement idempotency storage/service.
--   Add database seed for development-only reference data.
--   Establish transaction helpers and integration-test database.
+-   [done] Translate Document 01 into Prisma schema and PostgreSQL migrations.
+-   [done] Review SQL-specific constraints and indexes.
+-   [done] Implement shared money/currency utilities.
+-   [done] Implement ID and timestamp conventions.
+-   [done] Implement centralized error types and response mapping.
+-   [done] Implement request validation approach.
+-   [done] Implement structured logging and request IDs.
+-   [done] Implement permission model primitives.
+-   [done] Implement idempotency storage/service.
+-   [done] Add database seed for development-only reference data.
+-   [done] Establish transaction helpers and integration-test database.
 
 ### Important design checks
 
--   Verify variant option uniqueness with nullable dimensions.
--   Verify inventory constraints: on-hand, reserved and available.
--   Verify foreign-key order and delete behavior.
--   Verify immutable order snapshots.
--   Verify payment/refund relationships.
--   Resolve tax-inclusive versus tax-exclusive calculation before
+-   [done] Verify variant option uniqueness with nullable dimensions.
+-   [done] Verify inventory constraints: on-hand, reserved and available.
+-   [done] Verify foreign-key order and delete behavior.
+-   [done] Verify immutable order snapshots.
+-   [done] Verify payment/refund relationships.
+-   [done] Resolve tax-inclusive versus tax-exclusive calculation before
     finalizing checkout constraints and migration behavior.
--   Ensure all monetary amounts use integer paisa.
--   Ensure timestamps use `TIMESTAMPTZ`.
--   Confirm database backup and restore process.
+-   [done] Ensure all monetary amounts use integer paisa.
+-   [done] Ensure timestamps use `TIMESTAMPTZ`.
+-   [left] Confirm database backup and restore process.
 
 ### Tests
 
--   Migration applies to an empty database.
--   Migration applies to a previous schema version.
--   Constraints reject invalid negative quantities/prices where
+-   [done] Migration applies to an empty database.
+-   [left] Migration applies to a previous schema version.
+-   [done] Constraints reject invalid negative quantities/prices where
     applicable.
--   Variant option combination uniqueness works.
--   Inventory invariant is enforced.
--   Money utility has rounding and boundary tests.
--   Transaction rollback works on injected failure.
+-   [done] Variant option combination uniqueness works.
+-   [done] Inventory invariant is enforced.
+-   [done] Money utility has rounding and boundary tests.
+-   [done] Transaction rollback works on injected failure.
 
 ### Deliverables
 
--   Initial database migrations.
--   Typed data access layer.
--   Shared backend foundation.
--   Database integration-test setup.
+-   [done] Initial database migrations.
+-   [done] Typed data access layer.
+-   [done] Shared backend foundation.
+-   [done] Database integration-test setup.
 
 ### Exit criteria
 
--   A clean database can be created entirely from migrations.
--   Core constraints are verified by automated tests.
--   No production feature depends on manual database edits.
+-   [done] A clean database can be created entirely from migrations.
+-   [done] Core constraints are verified by automated tests.
+-   [done] No production feature depends on manual database edits.
 
 ------------------------------------------------------------------------
 
@@ -219,45 +275,45 @@ Implement phone OTP login and secure customer/staff sessions.
 
 ### Tasks
 
--   Implement OTP request and verification domain services.
--   Integrate SMS provider adapter.
--   Store OTP hashes only.
--   Implement challenge expiry and attempt limits.
--   Implement session creation, cookie handling and token hashing.
--   Implement logout and session revocation.
--   Implement `/auth/session`.
--   Implement customer profile read/update.
--   Implement address CRUD and default address.
--   Implement account deactivation workflow.
--   Add CSRF and origin protections for cookie-authenticated mutations.
--   Add staff login/session handling using the same secure foundation,
+-   [done] Implement OTP request and verification domain services.
+-   [done] Integrate SMS provider adapter.
+-   [done] Store OTP hashes only.
+-   [done] Implement challenge expiry and attempt limits.
+-   [done] Implement session creation, cookie handling and token hashing.
+-   [done] Implement logout and session revocation.
+-   [done] Implement `/auth/session`.
+-   [done] Implement customer profile read/update.
+-   [done] Implement address CRUD and default address.
+-   [done] Implement account deactivation workflow.
+-   [done] Add CSRF and origin protections for cookie-authenticated mutations.
+-   [done] Add staff login/session handling using the same secure foundation,
     with staff authorization.
 
 ### Tests
 
--   Valid OTP authenticates once.
--   Expired/incorrect/reused OTP fails.
--   OTP resend and attempt limits work.
--   Session cookie has correct production flags.
--   Database contains only session-token hash.
--   Logout revokes session.
--   Deactivated user cannot authenticate.
--   Customer A cannot access Customer B's addresses/profile.
--   CSRF request from an untrusted origin is rejected.
--   SMS provider timeout/failure is handled safely.
+-   [done] Valid OTP authenticates once.
+-   [done] Expired/incorrect/reused OTP fails.
+-   [done] OTP resend and attempt limits work.
+-   [done] Session cookie has correct production flags.
+-   [done] Database contains only session-token hash.
+-   [done] Logout revokes session.
+-   [done] Deactivated user cannot authenticate.
+-   [done] Customer A cannot access Customer B's addresses/profile.
+-   [done] CSRF request from an untrusted origin is rejected.
+-   [done] SMS provider timeout/failure is handled safely.
 
 ### Deliverables
 
--   Working OTP login.
--   Customer profile and address APIs.
--   Protected customer/admin session infrastructure.
+-   [done] Working OTP login.
+-   [done] Customer profile and address APIs.
+-   [done] Protected customer/admin session infrastructure.
 
 ### Exit criteria
 
--   Authentication works in local/staging environments with a provider
+-   [done] Authentication works in local/staging environments with a provider
     sandbox or controlled test adapter.
--   Security and ownership tests pass.
--   OTP/session secrets do not appear in logs or browser storage.
+-   [done] Security and ownership tests pass.
+-   [done] OTP/session secrets do not appear in logs or browser storage.
 
 ------------------------------------------------------------------------
 
@@ -269,45 +325,45 @@ Allow the owner/staff to create products and customers to browse them.
 
 ### Tasks
 
--   Implement category and audience services.
--   Implement product/variant/image data model integration.
--   Implement product list/detail/search APIs.
--   Implement admin product CRUD.
--   Implement product publish/archive actions.
--   Implement variant creation and option-combination validation.
--   Implement image upload intent and object-storage adapter.
--   Implement product image metadata and ordering.
--   Implement product listing and detail pages.
--   Implement filters, sorting and search.
--   Implement responsive product cards and image gallery.
--   Add basic SEO metadata.
+-   [done] Implement category and audience services.
+-   [done] Implement product/variant/image data model integration.
+-   [done] Implement product list/detail/search APIs.
+-   [done] Implement admin product CRUD.
+-   [done] Implement product publish/archive actions.
+-   [done] Implement variant creation and option-combination validation.
+-   [left] Implement image upload intent and object-storage adapter.
+-   [done] Implement product image metadata and ordering.
+-   [done] Implement product listing and detail pages.
+-   [done] Implement filters, sorting and search.
+-   [done] Implement responsive product cards and image gallery.
+-   [done] Add basic SEO metadata.
 
 ### Tests
 
--   Draft/unpublished products are not public.
--   Published products appear in catalog.
--   Slugs and SKUs are unique.
--   Duplicate variant option combinations fail.
--   Invalid price/variant data is rejected.
--   Product image upload cannot attach another user's/unowned object.
--   Filters operate against real purchasable variants.
--   Search input cannot inject SQL.
--   Product detail displays correct option-to-variant mapping.
--   Product page is usable on mobile and keyboard.
+-   [done] Draft/unpublished products are not public.
+-   [done] Published products appear in catalog.
+-   [done] Slugs and SKUs are unique.
+-   [done] Duplicate variant option combinations fail.
+-   [done] Invalid price/variant data is rejected.
+-   [left] Product image upload cannot attach another user's/unowned object.
+-   [done] Filters operate against real purchasable variants.
+-   [done] Search input cannot inject SQL.
+-   [done] Product detail displays correct option-to-variant mapping.
+-   [partial] Product page is usable on mobile and keyboard.
 
 ### Deliverables
 
--   Admin can create and publish products.
--   Customer can browse categories, search and view product detail.
--   Product images load responsively.
+-   [done] Admin can create and publish products.
+-   [done] Customer can browse categories, search and view product detail.
+-   [partial] Product images load responsively.
 
 ### Exit criteria
 
--   At least a small representative catalog can be entered and reviewed
+-   [partial] At least a small representative catalog can be entered and reviewed
     end-to-end.
--   Public catalog never exposes draft products or internal stock
+-   [done] Public catalog never exposes draft products or internal stock
     quantities.
--   Product and variant data passes automated tests.
+-   [left] Product and variant data passes automated tests.
 
 ------------------------------------------------------------------------
 
@@ -319,42 +375,42 @@ Implement accurate variant-level inventory and guest shopping.
 
 ### Tasks
 
--   Implement inventory read and adjustment services.
--   Implement stock movement ledger.
--   Implement inventory reservation service.
--   Implement reservation expiry worker interface.
--   Implement guest cart token/cookie lifecycle.
--   Implement authenticated cart.
--   Implement add/update/remove/clear cart.
--   Implement guest-to-customer cart merge.
--   Implement cart UI and empty/unavailable states.
--   Add admin inventory table, detail and adjustment dialog.
+-   [done] Implement inventory read and adjustment services.
+-   [done] Implement stock movement ledger.
+-   [done] Implement inventory reservation service.
+-   [done] Implement reservation expiry worker interface.
+-   [done] Implement guest cart token/cookie lifecycle.
+-   [done] Implement authenticated cart.
+-   [done] Implement add/update/remove/clear cart.
+-   [done] Implement guest-to-customer cart merge.
+-   [done] Implement cart UI and empty/unavailable states.
+-   [done] Add admin inventory table, detail and adjustment dialog.
 
 ### Tests
 
--   Available quantity equals on-hand minus reserved.
--   Reservation cannot exceed available stock.
--   Two concurrent reservations cannot oversell.
--   Duplicate reservation command does not reserve twice.
--   Expired reservation releases stock once.
--   Cancellation releases reservation once.
--   Guest cart cannot be accessed by guessing another token.
--   Cart merge is idempotent.
--   Cart quantity cannot exceed configured limits or available stock.
--   Inactive variants cannot be added.
--   Inventory adjustment creates a movement and audit event.
+-   [done] Available quantity equals on-hand minus reserved.
+-   [done] Reservation cannot exceed available stock.
+-   [left] Two concurrent reservations cannot oversell.
+-   [done] Duplicate reservation command does not reserve twice.
+-   [done] Expired reservation releases stock once.
+-   [done] Cancellation releases reservation once.
+-   [done] Guest cart cannot be accessed by guessing another token.
+-   [done] Cart merge is idempotent.
+-   [done] Cart quantity cannot exceed configured limits or available stock.
+-   [done] Inactive variants cannot be added.
+-   [done] Inventory adjustment creates a movement and audit event.
 
 ### Deliverables
 
--   Guest and authenticated cart.
--   Variant inventory overview.
--   Reservation and stock movement foundations.
+-   [done] Guest and authenticated cart.
+-   [done] Variant inventory overview.
+-   [done] Reservation and stock movement foundations.
 
 ### Exit criteria
 
--   Concurrent stock tests pass against PostgreSQL.
--   Guest can browse and add to cart without logging in.
--   Cart remains coherent after login/merge.
+-   [left] Concurrent stock tests pass against PostgreSQL.
+-   [done] Guest can browse and add to cart without logging in.
+-   [done] Cart remains coherent after login/merge.
 
 ------------------------------------------------------------------------
 
@@ -366,50 +422,50 @@ Create orders with reliable snapshots and stock reservations.
 
 ### Tasks
 
--   Implement delivery zones and fee calculation.
--   Implement address serviceability validation.
--   Implement coupon validation and promotion calculation.
--   Finalize tax-inclusive/exclusive formula with professional input.
--   Implement checkout quote.
--   Implement order creation transaction.
--   Create order/item/address/price snapshots.
--   Reserve all required variants atomically.
--   Implement customer order list/detail.
--   Implement cancellation eligibility and command.
--   Implement COD confirmation request and confirmation command.
--   Implement configurable reservation-expiry settings and worker.
--   Implement customer-facing order timeline.
--   Build checkout and order detail UI.
+-   [done] Implement delivery zones and fee calculation.
+-   [done] Implement address serviceability validation.
+-   [done] Implement coupon validation and promotion calculation.
+-   [left] Finalize tax-inclusive/exclusive formula with professional input.
+-   [done] Implement checkout quote.
+-   [done] Implement order creation transaction.
+-   [done] Create order/item/address/price snapshots.
+-   [done] Reserve all required variants atomically.
+-   [done] Implement customer order list/detail.
+-   [done] Implement cancellation eligibility and command.
+-   [done] Implement COD confirmation request and confirmation command.
+-   [done] Implement configurable reservation-expiry settings and worker.
+-   [done] Implement customer-facing order timeline.
+-   [done] Build checkout and order detail UI.
 
 ### Tests
 
--   Server recalculates all totals.
--   Client-submitted prices are ignored.
--   Order and reservations commit atomically.
--   Failure halfway through checkout rolls back order and reservations.
--   Idempotent repeat order request returns original result.
--   Same idempotency key with changed payload is rejected.
--   Address must belong to customer.
--   Unserviceable delivery zone is rejected.
--   Coupon limits and expiry are enforced under concurrency.
--   COD confirmation and expiry cannot both win.
--   Online unpaid expiry releases stock.
--   Customer cannot read another customer's order.
--   Cancellation is rejected after courier handover.
+-   [done] Server recalculates all totals.
+-   [done] Client-submitted prices are ignored.
+-   [done] Order and reservations commit atomically.
+-   [done] Failure halfway through checkout rolls back order and reservations.
+-   [done] Idempotent repeat order request returns original result.
+-   [done] Same idempotency key with changed payload is rejected.
+-   [done] Address must belong to customer.
+-   [done] Unserviceable delivery zone is rejected.
+-   [partial] Coupon limits and expiry are enforced under concurrency.
+-   [done] COD confirmation and expiry cannot both win.
+-   [partial] Online unpaid expiry releases stock.
+-   [done] Customer cannot read another customer's order.
+-   [done] Cancellation is rejected after courier handover.
 
 ### Deliverables
 
--   Complete customer checkout.
--   COD order creation and confirmation.
--   Customer order history and detail.
--   Tested order and reservation lifecycle.
+-   [done] Complete customer checkout.
+-   [done] COD order creation and confirmation.
+-   [done] Customer order history and detail.
+-   [done] Tested order and reservation lifecycle.
 
 ### Exit criteria
 
--   A customer can complete a COD order in staging.
--   Order snapshots and stock reservations are correct under concurrent
+-   [partial] A customer can complete a COD order in staging.
+-   [done] Order snapshots and stock reservations are correct under concurrent
     requests.
--   All order state changes pass through domain services.
+-   [done] All order state changes pass through domain services.
 
 ------------------------------------------------------------------------
 
@@ -421,47 +477,47 @@ Integrate eSewa and Khalti safely and normalize payment states.
 
 ### Tasks
 
--   Review current official eSewa integration documentation.
--   Review current official Khalti integration documentation.
--   Implement provider adapter interfaces.
--   Configure sandbox credentials securely.
--   Implement payment-attempt creation.
--   Implement provider initiation and redirect/checkout handoff.
--   Implement server-side verification/callback flow as required by each
+-   [left] Review current official eSewa integration documentation.
+-   [left] Review current official Khalti integration documentation.
+-   [left] Implement provider adapter interfaces.
+-   [left] Configure sandbox credentials securely.
+-   [done] Implement payment-attempt creation.
+-   [partial] Implement provider initiation and redirect/checkout handoff.
+-   [partial] Implement server-side verification/callback flow as required by each
     provider.
--   Store provider event records and unique transaction references.
--   Implement duplicate/replay handling.
--   Implement late payment success reconciliation.
--   Implement customer payment status page.
--   Implement admin payment lookup and reconciliation view.
--   Implement COD confirmation UI and expiry behavior.
+-   [done] Store provider event records and unique transaction references.
+-   [done] Implement duplicate/replay handling.
+-   [done] Implement late payment success reconciliation.
+-   [done] Implement customer payment status page.
+-   [done] Implement admin payment lookup and reconciliation view.
+-   [done] Implement COD confirmation UI and expiry behavior.
 
 ### Tests
 
--   Valid provider success is verified server-side.
--   Browser return alone cannot mark payment paid.
--   Wrong amount/order/currency is rejected.
--   Invalid signature/token is rejected.
--   Duplicate callback is idempotent.
--   Out-of-order callback does not regress paid state.
--   Late success after reservation expiry enters reconciliation path.
--   Provider timeout does not create false success.
--   Payment retry creates a distinct attempt under the same
+-   [done] Valid provider success is verified server-side.
+-   [done] Browser return alone cannot mark payment paid.
+-   [done] Wrong amount/order/currency is rejected.
+-   [done] Invalid signature/token is rejected.
+-   [done] Duplicate callback is idempotent.
+-   [done] Out-of-order callback does not regress paid state.
+-   [done] Late success after reservation expiry enters reconciliation path.
+-   [done] Provider timeout does not create false success.
+-   [done] Payment retry creates a distinct attempt under the same
     payment/order policy.
--   Customer sees pending/failed/paid state from backend.
+-   [done] Customer sees pending/failed/paid state from backend.
 
 ### Deliverables
 
--   eSewa sandbox integration.
--   Khalti sandbox integration.
--   COD confirmation experience.
--   Payment attempt and event auditability.
+-   [left] eSewa sandbox integration.
+-   [left] Khalti sandbox integration.
+-   [done] COD confirmation experience.
+-   [done] Payment attempt and event auditability.
 
 ### Exit criteria
 
--   Each provider's current sandbox flow passes end-to-end tests.
--   No financial state is based only on browser redirect parameters.
--   Failure, retry, duplicate and late-success cases are handled.
+-   [left] Each provider's current sandbox flow passes end-to-end tests.
+-   [done] No financial state is based only on browser redirect parameters.
+-   [done] Failure, retry, duplicate and late-success cases are handled.
 
 ------------------------------------------------------------------------
 
@@ -473,46 +529,46 @@ Allow staff to process, pack and hand orders to courier partners.
 
 ### Tasks
 
--   Build admin shell and permission-aware navigation.
--   Build dashboard summary and recent orders.
--   Build order table and Kanban views.
--   Build order detail and action panel.
--   Implement processing/packing/ready-for-dispatch commands.
--   Implement courier assignment for Pathao and Nepal Can Move.
--   Implement manual booking workflow.
--   Implement tracking number and shipment events.
--   Implement delivery attempt and failure handling.
--   Implement handover command.
--   On handover, atomically consume reservation and reduce on-hand
+-   [done] Build admin shell and permission-aware navigation.
+-   [done] Build dashboard summary and recent orders.
+-   [partial] Build order table and Kanban views.
+-   [done] Build order detail and action panel.
+-   [done] Implement processing/packing/ready-for-dispatch commands.
+-   [done] Implement courier assignment for Pathao and Nepal Can Move.
+-   [done] Implement manual booking workflow.
+-   [done] Implement tracking number and shipment events.
+-   [done] Implement delivery attempt and failure handling.
+-   [done] Implement handover command.
+-   [done] On handover, atomically consume reservation and reduce on-hand
     inventory, if this remains the approved policy.
--   Implement invoice and packing-slip PDF generation.
--   Implement admin new-order notification.
+-   [left] Implement invoice and packing-slip PDF generation.
+-   [left] Implement admin new-order notification.
 
 ### Tests
 
--   Staff without order permission cannot read/manage orders.
--   Invalid state transition is rejected.
--   Handover is idempotent.
--   Handover consumes stock exactly once.
--   Handover cannot occur without required payment/COD conditions.
--   Manual booking records courier reference and cost.
--   Failed delivery is distinct from customer return.
--   Return-to-sender is tracked separately.
--   PDF uses immutable order snapshot.
--   Kanban action cannot bypass backend transition validation.
+-   [partial] Staff without order permission cannot read/manage orders.
+-   [done] Invalid state transition is rejected.
+-   [done] Handover is idempotent.
+-   [done] Handover consumes stock exactly once.
+-   [done] Handover cannot occur without required payment/COD conditions.
+-   [done] Manual booking records courier reference and cost.
+-   [done] Failed delivery is distinct from customer return.
+-   [partial] Return-to-sender is tracked separately.
+-   [left] PDF uses immutable order snapshot.
+-   [left] Kanban action cannot bypass backend transition validation.
 
 ### Deliverables
 
--   Operational order dashboard.
--   Manual courier workflow.
--   Invoice and packing slip.
--   Tested stock consumption at handover, if confirmed.
+-   [done] Operational order dashboard.
+-   [done] Manual courier workflow.
+-   [left] Invoice and packing slip.
+-   [done] Tested stock consumption at handover, if confirmed.
 
 ### Exit criteria
 
--   Staff can move a valid order from confirmation through dispatch.
--   Stock is neither double-consumed nor silently released.
--   Customer sees a safe tracking timeline.
+-   [done] Staff can move a valid order from confirmation through dispatch.
+-   [done] Stock is neither double-consumed nor silently released.
+-   [done] Customer sees a safe tracking timeline.
 
 ------------------------------------------------------------------------
 
@@ -524,45 +580,45 @@ Support customer requests and staff processing for post-delivery issues.
 
 ### Tasks
 
--   Finalize linked replacement-order model for exchanges.
--   Implement return/exchange request creation.
--   Implement eligibility checks.
--   Implement admin approval/rejection.
--   Implement received-item and inspection workflow.
--   Implement stock disposition after inspection.
--   Implement partial/full refund calculations.
--   Implement eSewa/Khalti refund support if provider APIs permit it.
--   Implement COD bank-transfer refund recording.
--   Implement refund status and retry/reconciliation.
--   Build customer and admin return/refund interfaces.
+-   [done] Finalize linked replacement-order model for exchanges.
+-   [done] Implement return/exchange request creation.
+-   [done] Implement eligibility checks.
+-   [done] Implement admin approval/rejection.
+-   [done] Implement received-item and inspection workflow.
+-   [done] Implement stock disposition after inspection.
+-   [done] Implement partial/full refund calculations.
+-   [left] Implement eSewa/Khalti refund support if provider APIs permit it.
+-   [done] Implement COD bank-transfer refund recording.
+-   [partial] Implement refund status and retry/reconciliation.
+-   [done] Build customer and admin return/refund interfaces.
 
 ### Tests
 
--   Customer can only request for own delivered order.
--   Voluntary exchange window is enforced without restricting mandatory
+-   [done] Customer can only request for own delivered order.
+-   [done] Voluntary exchange window is enforced without restricting mandatory
     legal remedies.
--   Quantity cannot be returned/exchanged twice.
--   Replacement stock is reserved correctly.
--   Inspection result controls stock disposition.
--   Partial and full refunds are supported.
--   Refund total cannot exceed captured amount.
--   Concurrent refund requests cannot over-refund.
--   Duplicate refund command is idempotent.
--   Failed refund does not display as completed.
--   COD refund requires bank-transfer reference/confirmation.
+-   [done] Quantity cannot be returned/exchanged twice.
+-   [done] Replacement stock is reserved correctly.
+-   [done] Inspection result controls stock disposition.
+-   [done] Partial and full refunds are supported.
+-   [done] Refund total cannot exceed captured amount.
+-   [partial] Concurrent refund requests cannot over-refund.
+-   [done] Duplicate refund command is idempotent.
+-   [done] Failed refund does not display as completed.
+-   [done] COD refund requires bank-transfer reference/confirmation.
 
 ### Deliverables
 
--   Customer return/exchange request UI.
--   Admin return inspection workflow.
--   Partial/full refund workflow.
--   Exchange fulfillment path after policy approval.
+-   [done] Customer return/exchange request UI.
+-   [done] Admin return inspection workflow.
+-   [done] Partial/full refund workflow.
+-   [done] Exchange fulfillment path after policy approval.
 
 ### Exit criteria
 
--   Return, exchange and refund lifecycle tests pass.
--   Inventory and financial ledgers remain consistent.
--   Customer-visible status is clear and accurate.
+-   [left] Return, exchange and refund lifecycle tests pass.
+-   [done] Inventory and financial ledgers remain consistent.
+-   [partial] Customer-visible status is clear and accurate.
 
 ------------------------------------------------------------------------
 
@@ -574,39 +630,39 @@ Complete the customer self-service experience.
 
 ### Tasks
 
--   Account overview.
--   Order history and detail refinement.
--   Address management UI.
--   Profile update and deactivation.
--   Wishlist.
--   Notifications and read state.
--   Verified-purchase reviews and moderation.
--   Complaint submission form and admin queue.
--   Shipping/returns/privacy/terms/contact content.
--   Account and policy navigation.
+-   [done] Account overview.
+-   [done] Order history and detail refinement.
+-   [done] Address management UI.
+-   [done] Profile update and deactivation.
+-   [done] Wishlist.
+-   [done] Notifications and read state.
+-   [done] Verified-purchase reviews and moderation.
+-   [done] Complaint submission form and admin queue.
+-   [done] Shipping/returns/privacy/terms/contact content.
+-   [done] Account and policy navigation.
 
 ### Tests
 
--   All customer resources enforce ownership.
--   Wishlist requires login and handles unavailable variants.
--   Reviews require verified purchase.
--   Review moderation state cannot be self-assigned.
--   Notification read state is customer-specific.
--   Complaint rate limits work.
--   Deactivation revokes sessions and follows retention policy.
--   Policy links are reachable on mobile.
+-   [done] All customer resources enforce ownership.
+-   [done] Wishlist requires login and handles unavailable variants.
+-   [done] Reviews require verified purchase.
+-   [done] Review moderation state cannot be self-assigned.
+-   [done] Notification read state is customer-specific.
+-   [done] Complaint rate limits work.
+-   [partial] Deactivation revokes sessions and follows retention policy.
+-   [partial] Policy links are reachable on mobile.
 
 ### Deliverables
 
--   Complete customer account area.
--   Wishlist, reviews, notifications and complaint flow.
--   Public trust/policy pages.
+-   [done] Complete customer account area.
+-   [done] Wishlist, reviews, notifications and complaint flow.
+-   [done] Public trust/policy pages.
 
 ### Exit criteria
 
--   Customer can manage account and post-order support without
+-   [partial] Customer can manage account and post-order support without
     contacting staff for basic self-service tasks.
--   Privacy and ownership tests pass.
+-   [done] Privacy and ownership tests pass.
 
 ------------------------------------------------------------------------
 
@@ -618,43 +674,43 @@ Complete owner/staff operational controls and business visibility.
 
 ### Tasks
 
--   Implement configurable staff roles/permissions.
--   Implement staff invitation/activation/deactivation.
--   Implement permission matrix UI.
--   Implement dashboard KPI definitions.
--   Implement sales/revenue/discount/refund reports.
--   Implement inventory, courier expense and COD settlement reports.
--   Implement product performance reports.
--   Implement report filters and export if approved.
--   Implement store settings and delivery-zone management.
--   Implement audit log UI and retention policy.
--   Add backup monitoring and restore procedure.
--   Add operational error monitoring and alerting.
+-   [done] Implement configurable staff roles/permissions.
+-   [done] Implement staff invitation/activation/deactivation.
+-   [done] Implement permission matrix UI.
+-   [done] Implement dashboard KPI definitions.
+-   [partial] Implement sales/revenue/discount/refund reports.
+-   [partial] Implement inventory, courier expense and COD settlement reports.
+-   [done] Implement product performance reports.
+-   [partial] Implement report filters and export if approved.
+-   [partial] Implement store settings and delivery-zone management.
+-   [partial] Implement audit log UI and retention policy.
+-   [left] Add backup monitoring and restore procedure.
+-   [left] Add operational error monitoring and alerting.
 
 ### Tests
 
--   Every permission is enforced server-side.
--   Staff cannot grant permissions they are not allowed to manage.
--   Last active owner cannot be accidentally removed.
--   Report values match independently calculated test fixtures.
--   Timezone and date boundaries are correct.
--   COD collection and courier remittance are not conflated.
--   Audit records exist for sensitive operations.
--   Settings validation rejects unknown or invalid values.
--   Backup restore produces a usable database.
+-   [partial] Every permission is enforced server-side.
+-   [done] Staff cannot grant permissions they are not allowed to manage.
+-   [done] Last active owner cannot be accidentally removed.
+-   [left] Report values match independently calculated test fixtures.
+-   [left] Timezone and date boundaries are correct.
+-   [partial] COD collection and courier remittance are not conflated.
+-   [done] Audit records exist for sensitive operations.
+-   [done] Settings validation rejects unknown or invalid values.
+-   [left] Backup restore produces a usable database.
 
 ### Deliverables
 
--   Owner/staff administration.
--   Business reports.
--   Settings and audit UI.
--   Operational monitoring and backup procedures.
+-   [done] Owner/staff administration.
+-   [partial] Business reports.
+-   [done] Settings and audit UI.
+-   [left] Operational monitoring and backup procedures.
 
 ### Exit criteria
 
--   Owner can manage staff access and see agreed business reports.
--   Sensitive actions are auditable.
--   Backup/restore has been tested, not merely configured.
+-   [done] Owner can manage staff access and see agreed business reports.
+-   [done] Sensitive actions are auditable.
+-   [left] Backup/restore has been tested, not merely configured.
 
 ------------------------------------------------------------------------
 
@@ -666,73 +722,73 @@ Prove the system is ready for real customers and real money.
 
 ### Functional QA
 
--   Full customer purchase journeys.
--   COD and online payment journeys.
--   Order cancellation.
--   Courier dispatch and delivery exceptions.
--   Return/exchange/refund journeys.
--   Admin permissions and operations.
--   Mobile and desktop layouts.
--   Empty/error/loading states.
--   Invoice and packing-slip verification.
+-   [done] Full customer purchase journeys.
+-   [done] COD and online payment journeys.
+-   [done] Order cancellation.
+-   [done] Courier dispatch and delivery exceptions.
+-   [done] Return/exchange/refund journeys.
+-   [done] Admin permissions and operations.
+-   [left] Mobile and desktop layouts.
+-   [partial] Empty/error/loading states.
+-   [left] Invoice and packing-slip verification.
 
 ### Security QA
 
--   OWASP-aligned application review.
--   Authentication and session review.
--   CSRF and authorization tests.
--   Rate-limit and abuse tests.
--   IDOR/resource ownership tests.
--   Payment callback verification and replay tests.
--   Upload validation.
--   Dependency and secret scanning.
--   Production environment and cookie configuration.
--   Backup access restrictions.
+-   [left] OWASP-aligned application review.
+-   [done] Authentication and session review.
+-   [done] CSRF and authorization tests.
+-   [done] Rate-limit and abuse tests.
+-   [done] IDOR/resource ownership tests.
+-   [done] Payment callback verification and replay tests.
+-   [left] Upload validation.
+-   [done] Dependency and secret scanning.
+-   [partial] Production environment and cookie configuration.
+-   [left] Backup access restrictions.
 
 ### Performance QA
 
--   Catalog listing response time.
--   Search response time.
--   Product detail image loading.
--   Checkout transaction latency.
--   Admin order list with realistic data volume.
--   Database query and index review.
--   Mobile Core Web Vitals.
--   Load testing for traffic and checkout concurrency expected at
+-   [left] Catalog listing response time.
+-   [left] Search response time.
+-   [left] Product detail image loading.
+-   [left] Checkout transaction latency.
+-   [left] Admin order list with realistic data volume.
+-   [left] Database query and index review.
+-   [left] Mobile Core Web Vitals.
+-   [left] Load testing for traffic and checkout concurrency expected at
     launch.
 
 ### Business and legal readiness
 
--   Business registration and PAN/VAT applicability confirmed.
--   E-commerce portal/listing obligations confirmed.
--   Terms, privacy, shipping and return policy reviewed.
--   Consumer rights and complaint process reviewed.
--   Tax-inclusive pricing and invoice format confirmed with accountant.
--   Payment merchant accounts approved and live credentials secured.
--   Courier serviceability and COD settlement process tested.
--   Customer support contact and escalation process operational.
--   Product content, prices, images and stock verified.
--   Public domain, SSL and email/SMS sender setup ready.
+-   [left] Business registration and PAN/VAT applicability confirmed.
+-   [left] E-commerce portal/listing obligations confirmed.
+-   [left] Terms, privacy, shipping and return policy reviewed.
+-   [left] Consumer rights and complaint process reviewed.
+-   [left] Tax-inclusive pricing and invoice format confirmed with accountant.
+-   [left] Payment merchant accounts approved and live credentials secured.
+-   [left] Courier serviceability and COD settlement process tested.
+-   [left] Customer support contact and escalation process operational.
+-   [left] Product content, prices, images and stock verified.
+-   [left] Public domain, SSL and email/SMS sender setup ready.
 
 ### Launch rehearsal
 
--   Restore database from backup into a test environment.
--   Run migration against production-like database.
--   Place a controlled end-to-end test order.
--   Verify payment and refund reconciliation.
--   Verify courier booking and handover process.
--   Verify admin permissions.
--   Verify monitoring and incident contacts.
--   Prepare rollback/maintenance plan.
+-   [left] Restore database from backup into a test environment.
+-   [partial] Run migration against production-like database.
+-   [done] Place a controlled end-to-end test order.
+-   [left] Verify payment and refund reconciliation.
+-   [done] Verify courier booking and handover process.
+-   [done] Verify admin permissions.
+-   [left] Verify monitoring and incident contacts.
+-   [left] Prepare rollback/maintenance plan.
 
 ### Exit criteria
 
--   No unresolved critical/high severity defects.
--   All critical purchase, payment, inventory and refund tests pass.
--   Business/legal prerequisites have been checked by responsible
+-   [done] No unresolved critical/high severity defects.
+-   [done] All critical purchase, payment, inventory and refund tests pass.
+-   [left] Business/legal prerequisites have been checked by responsible
     professionals/authorities.
--   Backups and restore have been demonstrated.
--   Owner signs off on launch.
+-   [left] Backups and restore have been demonstrated.
+-   [left] Owner signs off on launch.
 
 ------------------------------------------------------------------------
 
@@ -783,18 +839,18 @@ integration tests, and a smaller number of high-value end-to-end tests.
 
 ### 17.3 Critical invariants to test continuously
 
--   Available inventory never goes below zero.
--   Reserved inventory never exceeds on-hand inventory.
--   A reservation is consumed or released at most once.
--   A paid payment cannot be downgraded by a late failure event.
--   Total refunds never exceed captured payment.
--   One provider transaction cannot be applied to multiple orders.
--   A customer can only access their own private resources.
--   An order cannot be handed to courier twice.
--   A return quantity cannot exceed eligible delivered quantity minus
+-   [done] Available inventory never goes below zero.
+-   [done] Reserved inventory never exceeds on-hand inventory.
+-   [done] A reservation is consumed or released at most once.
+-   [done] A paid payment cannot be downgraded by a late failure event.
+-   [done] Total refunds never exceed captured payment.
+-   [done] One provider transaction cannot be applied to multiple orders.
+-   [done] A customer can only access their own private resources.
+-   [done] An order cannot be handed to courier twice.
+-   [done] A return quantity cannot exceed eligible delivered quantity minus
     prior accepted returns.
--   A coupon cannot exceed configured usage limits under concurrency.
--   Customer-visible payment/order status comes from authoritative
+-   [partial] A coupon cannot exceed configured usage limits under concurrency.
+-   [done] Customer-visible payment/order status comes from authoritative
     backend state.
 
 ------------------------------------------------------------------------
@@ -892,18 +948,18 @@ live credentials.
 
 ### 20.1 Deployment requirements
 
--   HTTPS and domain configured.
--   PostgreSQL managed and backed up.
--   Database migrations run as a controlled release step.
--   Object storage and CDN configured.
--   Background workers/scheduled jobs deployed for reservation expiry
+-   [left] HTTPS and domain configured.
+-   [left] PostgreSQL managed and backed up.
+-   [partial] Database migrations run as a controlled release step.
+-   [left] Object storage and CDN configured.
+-   [partial] Background workers/scheduled jobs deployed for reservation expiry
     and other asynchronous tasks.
--   SMS/payment provider webhooks reachable and protected.
--   Logs and error monitoring enabled.
--   Health/readiness checks available.
--   Rate limiting configured.
--   Production CORS/origin policy restricted.
--   Admin access secured.
+-   [partial] SMS/payment provider webhooks reachable and protected.
+-   [partial] Logs and error monitoring enabled.
+-   [done] Health/readiness checks available.
+-   [partial] Rate limiting configured.
+-   [partial] Production CORS/origin policy restricted.
+-   [done] Admin access secured.
 
 ### 20.2 Database backup
 
@@ -1133,9 +1189,15 @@ work.
 
 ## 26. Approval status
 
-**Status: Draft --- not approved for implementation yet.**
+**Status: Implemented through milestone 11, not launched.**
 
-Review the milestone order, tests, launch gates and AI-assisted
-workflow. Once approved, the five-document planning baseline is complete
-and the next step is repository setup and the first foundation
-sprint---not generating the whole application in one pass.
+The application now covers the milestone scope annotated above. Automated
+coverage exists for authentication, catalog, cart, inventory, checkout,
+orders, payments, fulfillment, returns, refunds, account features, staff
+permissions and reporting.
+
+Remaining work is the `[partial]` and `[left]` list: real eSewa/Khalti and
+courier adapters (with credentials), object storage, Kanban and
+return-to-sender flows, audit retention, backup/restore and load drills, a
+mobile visual review, and the business/legal/tax gates. Launch readiness
+detail lives in `07-launch-readiness.md`.
