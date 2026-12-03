@@ -244,9 +244,8 @@ These are not blockers you must do yourself — they are remaining build items:
 
 - [ ] Real eSewa/Khalti adapters and courier API integration.
 - [ ] Object-storage upload flow.
-- [ ] Kanban board for admin orders.
 - [ ] Return-to-sender workflow and automated refund retry/reconciliation.
-- [ ] Courier-expense report, CSV export, audit-log retention job.
+- [ ] A writable Kanban board (the current board is read-only; actions live on the order page).
 - [ ] Load/performance measurements on production-like data.
 - [ ] Redis-backed rate limiting if you run more than one app instance.
 - [ ] Error-monitoring SDK once you pick a provider.

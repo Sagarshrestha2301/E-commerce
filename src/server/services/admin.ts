@@ -828,6 +828,31 @@ export async function deactivateCoupon(adminId: bigint, publicId: string) {
   return { status: "inactive" };
 }
 
+export const MIN_AUDIT_RETENTION_DAYS = 30;
+
+/**
+ * Deletes audit rows older than the retention window and reports what went.
+ * The floor is enforced here, not only in settings validation, so a bad
+ * setting or a direct job call can never wipe recent governance evidence.
+ */
+export async function purgeExpiredAuditLogs(retentionDays: number, now = new Date()) {
+  const days = Math.floor(retentionDays);
+  if (!Number.isFinite(days) || days < MIN_AUDIT_RETENTION_DAYS) {
+    throw errors.badRequest(
+      `Audit retention must be at least ${MIN_AUDIT_RETENTION_DAYS} days`
+    );
+  }
+  const cutoff = new Date(now.getTime() - days * 86_400_000);
+  const deleted = await prisma.auditLog.deleteMany({
+    where: { createdAt: { lt: cutoff } }
+  });
+  return {
+    retentionDays: days,
+    cutoff: cutoff.toISOString(),
+    deleted: deleted.count
+  };
+}
+
 export async function listAuditLogs() {
   return prisma.auditLog.findMany({
     include: { actor: { select: { displayName: true, phone: true } } },

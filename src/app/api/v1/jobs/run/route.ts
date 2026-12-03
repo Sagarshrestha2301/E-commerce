@@ -1,6 +1,8 @@
 import { handle, ok } from "@/lib/api";
 import { errors } from "@/lib/errors";
 import { expireDueReservations } from "@/server/services/orders";
+import { purgeExpiredAuditLogs } from "@/server/services/admin";
+import { getSetting } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -24,6 +26,19 @@ export async function POST(req: Request) {
         completedAt: new Date()
       }
     });
-    return ok(result);
+
+    const retentionDays = Number(await getSetting("audit.retentionDays", 365));
+    const retention = await purgeExpiredAuditLogs(retentionDays);
+    await prisma.backgroundJob.create({
+      data: {
+        jobType: "audit-retention",
+        payload: retention as never,
+        status: "succeeded",
+        attempts: 1,
+        completedAt: new Date()
+      }
+    });
+
+    return ok({ reservations: result, auditRetention: retention });
   });
 }

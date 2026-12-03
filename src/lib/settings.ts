@@ -9,7 +9,8 @@ export const SETTING_DEFAULTS = {
   "store.contactPhone": "+9779800000000",
   "store.contactEmail": "hello@example.com",
   "store.supportAddress": "Kathmandu, Nepal",
-  "store.freeDeliveryThresholdPaisa": 0
+  "store.freeDeliveryThresholdPaisa": 0,
+  "audit.retentionDays": 365
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
@@ -23,7 +24,8 @@ export function validateSettingPatch(input: Record<string, unknown>): void {
     "orders.onlineReservationMinutes": { min: 1, max: 1440 },
     "orders.codConfirmationHours": { min: 1, max: 168 },
     "orders.exchangeWindowDays": { min: 1, max: 30 },
-    "store.freeDeliveryThresholdPaisa": { min: 0, max: 1_000_000_00 }
+    "store.freeDeliveryThresholdPaisa": { min: 0, max: 1_000_000_00 },
+    "audit.retentionDays": { min: 30, max: 3650 }
   };
 
   for (const [key, value] of Object.entries(input)) {

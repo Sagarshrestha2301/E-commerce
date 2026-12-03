@@ -154,9 +154,8 @@ remaining gaps by milestone:
 -   **M7/M8** --- the Kanban board is read-only (actions stay on the
     order page), no admin new-order notification, no return-to-sender
     workflow, no automated refund retry, and no courier API integration.
--   **M10** --- no audit-log retention job, no COD remittance
-    reconciliation test with a real courier file, and no production
-    error monitoring.
+-   **M10** --- no COD remittance reconciliation test with a real courier
+    file, and no production error monitoring.
 -   **M11** --- no load/performance measurements, no backup restore drill,
     no mobile visual review, and the legal/tax/provider gates are open.
 
@@ -683,7 +682,7 @@ Complete owner/staff operational controls and business visibility.
 -   [done] Implement product performance reports.
 -   [done] Implement report filters and export if approved.
 -   [partial] Implement store settings and delivery-zone management.
--   [partial] Implement audit log UI and retention policy.
+-   [done] Implement audit log UI and retention policy.
 -   [left] Add backup monitoring and restore procedure.
 -   [left] Add operational error monitoring and alerting.
 
@@ -1198,6 +1197,6 @@ permissions and reporting.
 
 Remaining work is the `[partial]` and `[left]` list: real eSewa/Khalti and
 courier adapters (with credentials), object storage, a writable Kanban
-workflow and return-to-sender flow, audit retention, backup/restore and load drills, a
-mobile visual review, and the business/legal/tax gates. Launch readiness
+workflow and return-to-sender flow, backup/restore and load drills, a mobile
+visual review, and the business/legal/tax gates. Launch readiness
 detail lives in `07-launch-readiness.md`.

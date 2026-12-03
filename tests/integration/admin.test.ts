@@ -190,6 +190,49 @@ test("order board renders the same authorised data as the table view", async () 
   assert.doesNotMatch(String(denied.body), /Orders by stage/);
 });
 
+test("audit retention deletes only entries beyond the configured window", async () => {
+  const owner = await loginOwner();
+
+  const tooShort = await owner.client.patch("/api/v1/admin/settings", {
+    "audit.retentionDays": 10
+  });
+  assert.equal(tooShort.status, 400);
+
+  const configured = await owner.client.patch("/api/v1/admin/settings", {
+    "audit.retentionDays": 30
+  });
+  assert.equal(configured.status, 200);
+
+  await sql(
+    "INSERT INTO audit_logs (action, entity_type, entity_id, created_at) VALUES ('test.retention_old','test','retention', now() - interval '400 days')"
+  );
+  await sql(
+    "INSERT INTO audit_logs (action, entity_type, entity_id, created_at) VALUES ('test.retention_fresh','test','retention', now())"
+  );
+
+  const purged = await owner.client.post("/api/v1/admin/audit-logs/purge", {});
+  assert.equal(purged.status, 200, JSON.stringify(purged.body));
+  assert.ok(purged.body.data.deleted >= 1);
+  assert.equal(purged.body.data.retentionDays, 30);
+
+  const old = await sqlOne("SELECT id FROM audit_logs WHERE action = 'test.retention_old'");
+  assert.equal(old, null);
+  const fresh = await sqlOne("SELECT id FROM audit_logs WHERE action = 'test.retention_fresh'");
+  assert.ok(fresh);
+
+  const purgeEvent = await sqlOne(
+    "SELECT id FROM audit_logs WHERE action = 'audit.retention_purged' ORDER BY id DESC LIMIT 1"
+  );
+  assert.ok(purgeEvent);
+
+  const customer = await login();
+  const denied = await customer.client.post("/api/v1/admin/audit-logs/purge", {});
+  assert.equal(denied.status, 403);
+
+  await sql("DELETE FROM audit_logs WHERE action LIKE 'test.retention_%'");
+  await owner.client.patch("/api/v1/admin/settings", { "audit.retentionDays": 365 });
+});
+
 test("audit trail is readable and records sensitive operations", async () => {
   const owner = await loginOwner();
   const response = await owner.client.get("/api/v1/admin/audit-logs");
