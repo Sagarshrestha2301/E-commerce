@@ -246,7 +246,7 @@ These are not blockers you must do yourself — they are remaining build items:
 - [ ] Object-storage upload flow.
 - [ ] Return-to-sender workflow and automated refund retry/reconciliation.
 - [ ] A writable Kanban board (the current board is read-only; actions live on the order page).
-- [ ] Load/performance measurements on production-like data.
+- [ ] Run `npm run load` on production-like data (disposable database — it places real COD orders) and record the p50/p95/p99 results.
 - [ ] Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` before running more than one app instance so rate limits are shared (without them each instance keeps its own window).
 - [ ] Error-monitoring SDK once you pick a provider.
 

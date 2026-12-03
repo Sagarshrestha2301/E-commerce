@@ -83,6 +83,7 @@ per phone per ten minutes.
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (`tsx --test`) |
 | `npm run security` | Secret scan, tracked-env check and dependency audit |
+| `npm run load` | Catalog, checkout and admin-order load test (dev/staging only) |
 | `npm run db:migrate` | Prisma migrate (see limitation below) |
 | `npm run db:seed` | Seed reference and demo data |
 
@@ -135,6 +136,20 @@ checks idempotency, confirms COD, verifies customer/admin authorization, and
 renders every admin page. It reuses saved sessions in
 `/tmp/aaram-smoke-sessions.json` to avoid OTP rate limits. It needs the dev
 server and database running.
+
+For latency under concurrency, run the load harness against a dev or staging app:
+
+```bash
+npm run load
+node scripts/load.mjs --base http://localhost:3000 --concurrency 10 \
+  --catalog-requests 200 --checkout-orders 5 --admin-requests 100 \
+  --max-p95-ms 800
+```
+
+It measures catalog list/detail, COD checkout and the admin order list, prints
+p50/p95/p99 and exits non-zero on failures or when `--max-p95-ms` is exceeded.
+Checkout places real COD orders and reserves stock, so use a disposable
+database. It needs `OTP_DEV_MODE=true` and seeded data.
 
 ## Architecture
 

@@ -44,6 +44,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "security": "node scripts/security-scan.mjs",
+    "load": "node scripts/load.mjs",
     "check": "npm run lint && npm run typecheck && npm test",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",

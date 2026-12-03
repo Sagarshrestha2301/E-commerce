@@ -746,15 +746,20 @@ Prove the system is ready for real customers and real money.
 
 ### Performance QA
 
--   [left] Catalog listing response time.
+`npm run load` (or `node scripts/load.mjs`) measures catalog list/detail,
+COD checkout and the admin order list under concurrency, reports p50/p95/p99
+and exits non-zero on failures or a breached `--max-p95-ms`. No baselines
+have been recorded against production-like data yet.
+
+-   [partial] Catalog listing response time.
 -   [left] Search response time.
 -   [left] Product detail image loading.
 -   [left] Checkout transaction latency.
 -   [left] Admin order list with realistic data volume.
 -   [left] Database query and index review.
 -   [left] Mobile Core Web Vitals.
--   [left] Load testing for traffic and checkout concurrency expected at
-    launch.
+-   [partial] Load testing for traffic and checkout concurrency expected at
+    launch, via `npm run load`.
 
 ### Business and legal readiness
 

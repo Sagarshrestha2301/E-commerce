@@ -75,7 +75,10 @@ notifications/complaints, and staff permissions, settings and reports.
 
 ## Performance QA
 
-No measurements have been taken yet. Before launch, record:
+`npm run load` exercises catalog list/detail, COD checkout and the admin order
+list under concurrency and reports p50/p95/p99. It has only been run against
+the local dev database, so no production-like baseline exists yet. Before
+launch, record:
 
 - Catalogue listing and search response time on a production-like data volume.
 - Product detail image loading and mobile Core Web Vitals.
