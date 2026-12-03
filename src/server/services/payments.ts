@@ -1,0 +1,461 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import { errors } from "@/lib/errors";
+import { formatPaisa } from "@/lib/money";
+import { randomToken } from "@/lib/ids";
+
+type Provider = "esewa" | "khalti";
+
+function webhookSecret() {
+  return process.env.PAYMENT_WEBHOOK_SECRET ?? "development-payment-webhook-secret";
+}
+
+export function signProviderEvent(input: {
+  provider: string;
+  eventId: string;
+  transactionId: string;
+  amountPaisa: number;
+  status: string;
+}) {
+  return createHmac("sha256", webhookSecret())
+    .update(
+      `${input.provider}:${input.eventId}:${input.transactionId}:${input.amountPaisa}:${input.status}`
+    )
+    .digest("hex");
+}
+
+function verifySignature(input: {
+  provider: string;
+  eventId: string;
+  transactionId: string;
+  amountPaisa: number;
+  status: string;
+  signature: string;
+}) {
+  const expected = Buffer.from(signProviderEvent(input));
+  const provided = Buffer.from(input.signature);
+  return expected.length === provided.length && timingSafeEqual(expected, provided);
+}
+
+export async function getOwnPayment(userId: bigint, publicId: string) {
+  const payment = await prisma.payment.findFirst({
+    where: { publicId, order: { userId } },
+    include: { attempts: { orderBy: { attemptNumber: "asc" } }, refunds: true, order: true }
+  });
+  if (!payment) throw errors.notFound("Payment not found");
+  return payment;
+}
+
+export async function startPaymentAttempt(userId: bigint, paymentPublicId: string) {
+  const payment = await prisma.payment.findFirst({
+    where: { publicId: paymentPublicId, order: { userId } },
+    include: { order: true, attempts: { orderBy: { attemptNumber: "desc" }, take: 1 } }
+  });
+  if (!payment) throw errors.notFound("Payment not found");
+  if (payment.method === "cod") throw errors.badRequest("COD orders do not use online payment");
+  if (payment.status === "paid") throw errors.conflict("This payment is already complete");
+  if (["cancelled", "refunded"].includes(payment.order.status)) {
+    throw errors.conflict("This order can no longer be paid");
+  }
+
+  const attempt = await prisma.paymentAttempt.create({
+    data: {
+      paymentId: payment.id,
+      attemptNumber: (payment.attempts[0]?.attemptNumber ?? 0) + 1,
+      status: "initiated",
+      amountPaisa: payment.amountPaisa,
+      currency: payment.currency,
+      requestReference: randomToken(24)
+    }
+  });
+
+  // Sandbox/demo flow. A production adapter must build the provider payload
+  // from the current official eSewa/Khalti documentation and verify the
+  // response server-to-server. No financial state is set from a browser redirect.
+  return {
+    attemptId: attempt.requestReference,
+    provider: payment.method as Provider,
+    status: attempt.status,
+    amountPaisa: Number(payment.amountPaisa),
+    checkoutUrl: `/checkout/payment/simulate?ref=${encodeURIComponent(
+      attempt.requestReference ?? ""
+    )}`
+  };
+}
+
+export async function getAttemptByReference(reference: string) {
+  const attempt = await prisma.paymentAttempt.findFirst({
+    where: { requestReference: reference },
+    include: { payment: { include: { order: true } } }
+  });
+  if (!attempt) throw errors.notFound("Payment attempt not found");
+  return attempt;
+}
+
+export async function getOwnAttempt(userId: bigint, reference: string) {
+  const attempt = await getAttemptByReference(reference);
+  if (attempt.payment.order.userId !== userId) throw errors.notFound("Payment attempt not found");
+  return {
+    reference,
+    provider: attempt.payment.method,
+    status: attempt.status,
+    amountPaisa: Number(attempt.amountPaisa),
+    amount: formatPaisa(attempt.amountPaisa),
+    orderNumber: attempt.payment.order.orderNumber,
+    orderId: attempt.payment.order.publicId,
+    paymentStatus: attempt.payment.status
+  };
+}
+
+async function applySuccessfulPayment(
+  tx: Prisma.TransactionClient,
+  paymentId: bigint,
+  transactionId: string
+) {
+  const locked = await tx.$queryRaw<{ id: bigint; status: string }[]>`
+    SELECT id, status FROM payments WHERE id = ${paymentId} FOR UPDATE
+  `;
+  if (locked.length === 0) throw errors.notFound("Payment not found");
+  const payment = await tx.payment.findUnique({
+    where: { id: paymentId },
+    include: { order: true }
+  });
+  if (!payment) throw errors.notFound("Payment not found");
+  if (payment.status === "paid" || payment.status === "partially_refunded" || payment.status === "refunded") {
+    return { duplicate: true, orderId: payment.order.publicId };
+  }
+
+  await tx.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: "paid",
+      paidAt: new Date(),
+      providerReference: transactionId
+    }
+  });
+
+  if (payment.order.status === "pending") {
+    await tx.order.update({
+      where: { id: payment.orderId },
+      data: { status: "confirmed", confirmedAt: new Date(), reservationExpiresAt: null }
+    });
+    await tx.stockReservation.updateMany({
+      where: { orderId: payment.orderId, status: "active" },
+      data: { expiresAt: null }
+    });
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: payment.orderId,
+        fromStatus: "pending",
+        toStatus: "confirmed",
+        reason: "Online payment verified",
+        source: "provider"
+      }
+    });
+    await tx.notification.create({
+      data: {
+        userId: payment.order.userId,
+        type: "payment.paid",
+        title: `Payment received for ${payment.order.orderNumber}`,
+        body: "Your payment was verified. We are preparing your order.",
+        data: { orderId: payment.order.publicId }
+      }
+    });
+  } else if (payment.order.status === "cancelled") {
+    // Late capture after cancellation: money was taken, so create a refund
+    // obligation instead of silently changing the cancelled order.
+    await tx.refund.create({
+      data: {
+        paymentId: payment.id,
+        amountPaisa: payment.amountPaisa,
+        currency: payment.currency,
+        method: "original_payment",
+        status: "pending",
+        reason: "Late payment captured after order cancellation"
+      }
+    });
+    await tx.notification.create({
+      data: {
+        userId: payment.order.userId,
+        type: "payment.reconciliation",
+        title: "Late payment received",
+        body: "Your payment arrived after the order was cancelled. A refund has been opened.",
+        data: { orderId: payment.order.publicId }
+      }
+    });
+    return { duplicate: false, late: true, orderId: payment.order.publicId };
+  }
+
+  return { duplicate: false, late: false, orderId: payment.order.publicId };
+}
+
+/** Dev/sandbox simulator: settles an attempt owned by the signed-in customer. */
+export async function simulateAttempt(
+  userId: bigint,
+  reference: string,
+  outcome: "success" | "failure"
+) {
+  if (process.env.NODE_ENV === "production" && process.env.PAYMENT_SANDBOX !== "true") {
+    throw errors.forbidden("The payment simulator is disabled");
+  }
+  const attempt = await getAttemptByReference(reference);
+  if (attempt.payment.order.userId !== userId) throw errors.notFound("Payment attempt not found");
+
+  if (outcome === "failure") {
+    await prisma.$transaction(async (tx) => {
+      await tx.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: "failed",
+          completedAt: new Date(),
+          failureCode: "SIMULATED_FAILURE",
+          failureMessage: "The customer cancelled the sandbox payment"
+        }
+      });
+      const successful = await tx.paymentAttempt.count({
+        where: { paymentId: attempt.paymentId, status: "succeeded" }
+      });
+      if (successful === 0) {
+        await tx.payment.update({
+          where: { id: attempt.paymentId },
+          data: { status: "failed" }
+        });
+      }
+    });
+    return { status: "failed" };
+  }
+
+  const transactionId = `SBX-${randomToken(12)}`;
+  return prisma.$transaction(async (tx) => {
+    if (attempt.status === "succeeded") {
+      return { status: "paid", duplicate: true };
+    }
+    if (attempt.status === "failed" || attempt.status === "expired") {
+      throw errors.conflict("This payment attempt is closed. Start a new attempt.");
+    }
+    const result = await applySuccessfulPayment(tx, attempt.paymentId, transactionId);
+    await tx.paymentAttempt.update({
+      where: { id: attempt.id },
+      data: {
+        status: "succeeded",
+        completedAt: new Date(),
+        providerTransactionId: transactionId
+      }
+    });
+    return { status: "paid", ...result };
+  });
+}
+
+export async function handleProviderCallback(input: {
+  provider: Provider;
+  eventId: string;
+  eventType: string;
+  transactionId: string;
+  paymentPublicId: string;
+  amountPaisa: number;
+  currency: string;
+  status: "success" | "failure";
+  signature: string;
+  payload: unknown;
+}) {
+  const signatureValid = verifySignature(input);
+  const payment = await prisma.payment.findUnique({
+    where: { publicId: input.paymentPublicId },
+    include: { order: true }
+  });
+  if (!payment) throw errors.notFound("Payment not found");
+
+  const event = await prisma.paymentProviderEvent.upsert({
+    where: {
+      provider_providerEventId: {
+        provider: input.provider,
+        providerEventId: input.eventId
+      }
+    },
+    create: {
+      provider: input.provider,
+      providerEventId: input.eventId,
+      eventType: input.eventType,
+      paymentId: payment.id,
+      payload: input.payload as never,
+      signatureValid
+    },
+    update: {}
+  });
+  if (event.processedAt) return { status: "duplicate" };
+
+  try {
+    if (!signatureValid) throw errors.badRequest("Invalid provider signature");
+    if (payment.method !== input.provider) throw errors.badRequest("Provider mismatch");
+    if (Number(payment.amountPaisa) !== input.amountPaisa) {
+      throw errors.badRequest("Payment amount does not match the order");
+    }
+    if (payment.currency !== input.currency) throw errors.badRequest("Currency mismatch");
+
+    const result = await prisma.$transaction(async (tx) => {
+      if (input.status === "failure") {
+        await tx.payment.update({ where: { id: payment.id }, data: { status: "failed" } });
+        return { status: "failed" };
+      }
+      return applySuccessfulPayment(tx, payment.id, input.transactionId);
+    });
+    await prisma.paymentProviderEvent.update({
+      where: { id: event.id },
+      data: { processedAt: new Date() }
+    });
+    return result;
+  } catch (error) {
+    await prisma.paymentProviderEvent.update({
+      where: { id: event.id },
+      data: {
+        processingError: error instanceof Error ? error.message : "Unknown error"
+      }
+    });
+    throw error;
+  }
+}
+
+export async function createRefund(
+  adminId: bigint,
+  paymentPublicId: string,
+  input: {
+    amountPaisa: number;
+    reason: string;
+    method?: "original_payment" | "bank_transfer" | "manual";
+    bankReference?: string | null;
+    returnRequestId?: string | null;
+  }
+) {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.payment.findUnique({ where: { publicId: paymentPublicId } });
+    if (!found) throw errors.notFound("Payment not found");
+    await tx.$queryRaw`SELECT id FROM payments WHERE id = ${found.id} FOR UPDATE`;
+    const payment = await tx.payment.findUnique({
+      where: { id: found.id },
+      include: { refunds: true, order: true }
+    });
+    if (!payment) throw errors.notFound("Payment not found");
+    if (!["paid", "partially_refunded"].includes(payment.status)) {
+      throw errors.conflict("Only captured payments can be refunded");
+    }
+    const committed = payment.refunds
+      .filter((refund) => ["pending", "processing", "completed"].includes(refund.status))
+      .reduce((sum, refund) => sum + Number(refund.amountPaisa), 0);
+    const remaining = Number(payment.amountPaisa) - committed;
+    if (input.amountPaisa > remaining) {
+      throw errors.badRequest(`Only ${formatPaisa(remaining)} remains refundable`);
+    }
+
+    let returnRequestId: bigint | null = null;
+    if (input.returnRequestId) {
+      const request = await tx.returnRequest.findUnique({
+        where: { publicId: input.returnRequestId }
+      });
+      if (!request || request.orderId !== payment.orderId) {
+        throw errors.badRequest("Return request does not match this order");
+      }
+      returnRequestId = request.id;
+    }
+
+    const method =
+      input.method ?? (payment.method === "cod" ? "bank_transfer" : "original_payment");
+    const refund = await tx.refund.create({
+      data: {
+        paymentId: payment.id,
+        returnRequestId,
+        amountPaisa: BigInt(input.amountPaisa),
+        currency: payment.currency,
+        method,
+        status: "processing",
+        bankReference: input.bankReference ?? null,
+        reason: input.reason,
+        initiatedBy: adminId
+      }
+    });
+    return {
+      id: refund.publicId,
+      status: refund.status,
+      amountPaisa: Number(refund.amountPaisa),
+      amount: formatPaisa(refund.amountPaisa),
+      method,
+      remainingAfterPaisa: remaining - input.amountPaisa
+    };
+  });
+}
+
+export async function completeRefund(
+  adminId: bigint,
+  refundPublicId: string,
+  bankReference?: string | null
+) {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.refund.findUnique({ where: { publicId: refundPublicId } });
+    if (!found) throw errors.notFound("Refund not found");
+    if (found.status === "completed") return { status: "completed" };
+    if (!["pending", "processing"].includes(found.status)) {
+      throw errors.conflict("This refund cannot be completed");
+    }
+    const refund = await tx.refund.update({
+      where: { id: found.id },
+      data: {
+        status: "completed",
+        completedAt: new Date(),
+        bankReference: bankReference ?? found.bankReference,
+        providerRefundId: found.method === "original_payment" ? `RF-${randomToken(8)}` : null
+      }
+    });
+    const payment = await tx.payment.findUnique({
+      where: { id: found.paymentId },
+      include: { refunds: true }
+    });
+    if (payment) {
+      const completed = payment.refunds
+        .filter((item) => item.status === "completed")
+        .reduce((sum, item) => sum + Number(item.amountPaisa), 0);
+      const status = completed >= Number(payment.amountPaisa) ? "refunded" : "partially_refunded";
+      await tx.payment.update({ where: { id: payment.id }, data: { status } });
+    }
+    await tx.auditLog.create({
+      data: {
+        actorUserId: adminId,
+        action: "refund.completed",
+        entityType: "refund",
+        entityId: refund.publicId,
+        afterData: { status: "completed", bankReference: refund.bankReference }
+      }
+    });
+    return { status: "completed" };
+  });
+}
+
+export async function listPaymentsForAdmin(filters: { q?: string; status?: string; method?: string }) {
+  return prisma.payment.findMany({
+    where: {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.method ? { method: filters.method } : {}),
+      ...(filters.q
+        ? {
+            OR: [
+              { order: { orderNumber: { contains: filters.q, mode: "insensitive" } } },
+              { providerReference: { contains: filters.q, mode: "insensitive" } }
+            ]
+          }
+        : {})
+    },
+    include: { order: { include: { user: true } }, refunds: true, attempts: true },
+    orderBy: { createdAt: "desc" },
+    take: 100
+  });
+}
+
+export async function listRefundsForAdmin() {
+  return prisma.refund.findMany({
+    include: {
+      payment: { include: { order: { include: { user: true } } } },
+      returnRequest: true
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100
+  });
+}

@@ -1,0 +1,929 @@
+// Prisma schema for the single-brand Nepal fashion e-commerce platform.
+// Monetary values are stored as BigInt paisa. Timestamps are timestamptz.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            BigInt    @id @default(autoincrement())
+  publicId      String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  phone         String    @unique @map("phone_e164") @db.VarChar(20)
+  displayName   String?   @map("display_name") @db.VarChar(120)
+  email         String?   @db.VarChar(255)
+  isActive      Boolean   @default(true) @map("is_active")
+  deactivatedAt DateTime? @map("deactivated_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  addresses     UserAddress[]
+  sessions      UserSession[]
+  roles         UserRole[]  @relation("UserRoles")
+  orders        Order[]
+  carts         Cart[]
+  wishlist      Wishlist?
+  reviews       Review[]
+  notifications Notification[]
+  auditLogs     AuditLog[]  @relation("AuditActor")
+  assignments   UserRole[]  @relation("RoleAssignedBy")
+  refunds       Refund[]
+  complaints    Complaint[]
+  redemptions   CouponRedemption[]
+  returns       ReturnRequest[]
+  stockMoves    StockMovement[]
+  deliveries    DeliveryAttempt[]
+  settlements   CodSettlement[]
+  settings      StoreSetting[]
+
+  @@index([createdAt])
+  @@map("users")
+}
+
+model OtpChallenge {
+  id            BigInt    @id @default(autoincrement())
+  publicId      String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  phone         String    @map("phone_e164") @db.VarChar(20)
+  purpose       String    @default("login") @db.VarChar(30)
+  codeHash      String    @map("code_hash")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(6)
+  failedAttempts Int      @default(0) @map("failed_attempts")
+  maxAttempts   Int       @default(5) @map("max_attempts")
+  requestedIpHash String? @map("requested_ip_hash")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([phone, createdAt(sort: Desc)])
+  @@map("otp_challenges")
+}
+
+model UserSession {
+  id         BigInt    @id @default(autoincrement())
+  publicId   String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId     BigInt    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  userAgent  String?   @map("user_agent")
+  ipHash     String?   @map("ip_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  lastSeenAt DateTime? @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_sessions")
+}
+
+model UserAddress {
+  id             BigInt   @id @default(autoincrement())
+  publicId       String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId         BigInt   @map("user_id")
+  label          String?  @db.VarChar(50)
+  recipientName  String   @map("recipient_name") @db.VarChar(120)
+  phone          String   @map("phone_e164") @db.VarChar(20)
+  province       String   @db.VarChar(100)
+  district       String   @db.VarChar(100)
+  municipality   String   @db.VarChar(120)
+  wardNumber     String?  @map("ward_number") @db.VarChar(20)
+  streetAddress  String   @map("street_address") @db.VarChar(255)
+  landmark       String?  @db.VarChar(255)
+  deliveryNotes  String?  @map("delivery_notes")
+  isDefault      Boolean  @default(false) @map("is_default")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_addresses")
+}
+
+model Role {
+  id          BigInt   @id @default(autoincrement())
+  code        String   @unique @db.VarChar(60)
+  name        String   @db.VarChar(100)
+  description String?
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          BigInt @id @default(autoincrement())
+  code        String @unique @db.VarChar(100)
+  description String?
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId     BigInt   @map("user_id")
+  roleId     BigInt   @map("role_id")
+  assignedBy BigInt?  @map("assigned_by")
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  user     User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  role     Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assigner User? @relation("RoleAssignedBy", fields: [assignedBy], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       BigInt @map("role_id")
+  permissionId BigInt @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Category {
+  id          BigInt   @id @default(autoincrement())
+  publicId    String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  parentId    BigInt?  @map("parent_id")
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent   Category?         @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[]        @relation("CategoryTree")
+  products ProductCategory[]
+
+  @@map("categories")
+}
+
+model AudienceSegment {
+  id       BigInt   @id @default(autoincrement())
+  code     String   @unique @db.VarChar(40)
+  name     String   @db.VarChar(80)
+  isActive Boolean  @default(true) @map("is_active")
+
+  products ProductAudience[]
+
+  @@map("audience_segments")
+}
+
+model SizeOption {
+  id        BigInt  @id @default(autoincrement())
+  code      String  @unique @db.VarChar(40)
+  label     String  @db.VarChar(60)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  variants ProductVariant[]
+
+  @@map("size_options")
+}
+
+model ColorOption {
+  id        BigInt  @id @default(autoincrement())
+  code      String  @unique @db.VarChar(50)
+  name      String  @db.VarChar(80)
+  hexValue  String? @map("hex_value") @db.Char(7)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  variants ProductVariant[]
+
+  @@map("color_options")
+}
+
+model MaterialOption {
+  id       BigInt  @id @default(autoincrement())
+  code     String  @unique @db.VarChar(60)
+  name     String  @db.VarChar(100)
+  isActive Boolean @default(true) @map("is_active")
+
+  variants ProductVariant[]
+
+  @@map("material_options")
+}
+
+model Product {
+  id               BigInt    @id @default(autoincrement())
+  publicId         String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  name             String    @db.VarChar(180)
+  slug             String    @unique @db.VarChar(200)
+  shortDescription String?   @map("short_description") @db.VarChar(500)
+  description      String?
+  brandLabel       String?   @map("brand_label") @db.VarChar(120)
+  fabricDetails    String?   @map("fabric_details")
+  fitDescription   String?   @map("fit_description")
+  careInstructions String?   @map("care_instructions")
+  measurementGuide String?   @map("measurement_guide")
+  manufacturer     String?   @db.VarChar(180)
+  countryOfOrigin  String?   @map("country_of_origin") @db.VarChar(100)
+  warrantyDetails  String?   @map("warranty_details")
+  basePricePaisa   BigInt    @map("base_price_paisa")
+  currency         String    @default("NPR") @db.Char(3)
+  compareAtPaisa   BigInt?   @map("compare_at_paisa")
+  status           String    @default("draft") @db.VarChar(20)
+  publishedAt      DateTime? @map("published_at") @db.Timestamptz(6)
+  archivedAt       DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  categories ProductCategory[]
+  audiences  ProductAudience[]
+  variants   ProductVariant[]
+  images     ProductImage[]
+  reviews    Review[]
+  orderItems OrderItem[]
+
+  @@index([status, publishedAt])
+  @@map("products")
+}
+
+model ProductCategory {
+  productId  BigInt  @map("product_id")
+  categoryId BigInt  @map("category_id")
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@id([productId, categoryId])
+  @@map("product_categories")
+}
+
+model ProductAudience {
+  productId BigInt @map("product_id")
+  audienceId BigInt @map("audience_segment_id")
+
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  audience AudienceSegment @relation(fields: [audienceId], references: [id], onDelete: Restrict)
+
+  @@id([productId, audienceId])
+  @@map("product_audiences")
+}
+
+model ProductVariant {
+  id                BigInt   @id @default(autoincrement())
+  publicId          String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  productId         BigInt   @map("product_id")
+  sku               String   @unique @db.VarChar(80)
+  sizeOptionId      BigInt?  @map("size_option_id")
+  colorOptionId     BigInt?  @map("color_option_id")
+  materialOptionId  BigInt?  @map("material_option_id")
+  priceOverridePaisa BigInt? @map("price_override_paisa")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  size     SizeOption?     @relation(fields: [sizeOptionId], references: [id], onDelete: Restrict)
+  color    ColorOption?    @relation(fields: [colorOptionId], references: [id], onDelete: Restrict)
+  material MaterialOption? @relation(fields: [materialOptionId], references: [id], onDelete: Restrict)
+
+  inventory    Inventory?
+  reservations StockReservation[]
+  movements    StockMovement[]
+  cartItems    CartItem[]
+  wishlistItems WishlistItem[]
+  orderItems   OrderItem[]
+  images       ProductImage[]
+
+  @@unique([productId, sizeOptionId, colorOptionId, materialOptionId])
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id         BigInt   @id @default(autoincrement())
+  publicId   String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  productId  BigInt   @map("product_id")
+  variantId  BigInt?  @map("variant_id")
+  storageKey String   @unique @map("storage_key")
+  imageUrl   String?  @map("image_url")
+  altText    String?  @map("alt_text") @db.VarChar(255)
+  sortOrder  Int      @default(0) @map("sort_order")
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model Cart {
+  id             BigInt    @id @default(autoincrement())
+  publicId       String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId         BigInt?   @map("user_id")
+  guestTokenHash String?   @unique @map("guest_token_hash")
+  currency       String    @default("NPR") @db.Char(3)
+  status         String    @default("active") @db.VarChar(20)
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CartItem[]
+
+  @@index([userId, status])
+  @@map("carts")
+}
+
+model CartItem {
+  id        BigInt   @id @default(autoincrement())
+  cartId    BigInt   @map("cart_id")
+  variantId BigInt   @map("variant_id")
+  quantity  Int
+  addedAt   DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @unique @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items WishlistItem[]
+
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  wishlistId BigInt   @map("wishlist_id")
+  variantId  BigInt   @map("variant_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  wishlist Wishlist       @relation(fields: [wishlistId], references: [id], onDelete: Cascade)
+  variant  ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@id([wishlistId, variantId])
+  @@map("wishlist_items")
+}
+
+model Inventory {
+  variantId   BigInt   @id @map("variant_id")
+  onHandQty   Int      @default(0) @map("on_hand_qty")
+  reservedQty Int      @default(0) @map("reserved_qty")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@map("inventory")
+}
+
+model StockReservation {
+  id            BigInt    @id @default(autoincrement())
+  publicId      String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  orderId       BigInt    @map("order_id")
+  variantId     BigInt    @map("variant_id")
+  quantity      Int
+  status        String    @default("active") @db.VarChar(20)
+  expiresAt     DateTime? @map("expires_at") @db.Timestamptz(6)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(6)
+  releasedAt    DateTime? @map("released_at") @db.Timestamptz(6)
+  releaseReason String?   @map("release_reason") @db.VarChar(40)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([expiresAt, status])
+  @@index([orderId])
+  @@map("stock_reservations")
+}
+
+model StockMovement {
+  id            BigInt   @id @default(autoincrement())
+  publicId      String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  variantId     BigInt   @map("variant_id")
+  movementType  String   @map("movement_type") @db.VarChar(30)
+  quantityDelta Int      @map("quantity_delta")
+  referenceType String?  @map("reference_type") @db.VarChar(40)
+  referenceId   BigInt?  @map("reference_id")
+  note          String?
+  performedBy   BigInt?  @map("performed_by")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  actor   User?          @relation(fields: [performedBy], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt(sort: Desc)])
+  @@map("stock_movements")
+}
+
+model Order {
+  id                BigInt    @id @default(autoincrement())
+  publicId          String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  orderNumber       String    @unique @map("order_number") @db.VarChar(40)
+  userId            BigInt    @map("user_id")
+  status            String    @default("pending") @db.VarChar(30)
+  currency          String    @default("NPR") @db.Char(3)
+  subtotalPaisa     BigInt    @map("subtotal_paisa")
+  discountPaisa     BigInt    @default(0) @map("discount_paisa")
+  deliveryFeePaisa  BigInt    @default(0) @map("delivery_fee_paisa")
+  taxPaisa          BigInt    @default(0) @map("tax_paisa")
+  grandTotalPaisa   BigInt    @map("grand_total_paisa")
+  customerNote      String?   @map("customer_note")
+  cancellationReason String?  @map("cancellation_reason")
+  placedAt          DateTime  @default(now()) @map("placed_at") @db.Timestamptz(6)
+  confirmedAt       DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  courierHandoverAt DateTime? @map("courier_handover_at") @db.Timestamptz(6)
+  deliveredAt       DateTime? @map("delivered_at") @db.Timestamptz(6)
+  cancelledAt       DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  reservationExpiresAt DateTime? @map("reservation_expires_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items     OrderItem[]
+  address   OrderAddress?
+  history   OrderStatusHistory[]
+  payments  Payment[]
+  reservations StockReservation[]
+  shipments Shipment[]
+  returns   ReturnRequest[]
+  redemptions CouponRedemption[]
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id               BigInt   @id @default(autoincrement())
+  orderId          BigInt   @map("order_id")
+  productId        BigInt?  @map("product_id")
+  variantId        BigInt?  @map("variant_id")
+  productName      String   @map("product_name_snapshot") @db.VarChar(180)
+  sku              String   @map("sku_snapshot") @db.VarChar(80)
+  size             String?  @map("size_snapshot") @db.VarChar(60)
+  color            String?  @map("color_snapshot") @db.VarChar(80)
+  material         String?  @map("material_snapshot") @db.VarChar(100)
+  quantity         Int
+  unitPricePaisa   BigInt   @map("unit_price_paisa")
+  discountPaisa    BigInt   @default(0) @map("discount_paisa")
+  taxPaisa         BigInt   @default(0) @map("tax_paisa")
+  lineTotalPaisa   BigInt   @map("line_total_paisa")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product     Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  returnItems ReturnItem[]
+  reviews     Review[]
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderAddress {
+  id             BigInt   @id @default(autoincrement())
+  orderId        BigInt   @unique @map("order_id")
+  recipientName  String   @map("recipient_name") @db.VarChar(120)
+  phone          String   @map("phone_e164") @db.VarChar(20)
+  province       String   @db.VarChar(100)
+  district       String   @db.VarChar(100)
+  municipality   String   @db.VarChar(120)
+  wardNumber     String?  @map("ward_number") @db.VarChar(20)
+  streetAddress  String   @map("street_address") @db.VarChar(255)
+  landmark       String?  @db.VarChar(255)
+  deliveryNotes  String?  @map("delivery_notes")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@map("order_addresses")
+}
+
+model OrderStatusHistory {
+  id         BigInt   @id @default(autoincrement())
+  orderId    BigInt   @map("order_id")
+  fromStatus String?  @map("from_status") @db.VarChar(30)
+  toStatus   String   @map("to_status") @db.VarChar(30)
+  reason     String?
+  changedBy  BigInt?  @map("changed_by")
+  source     String   @default("system") @db.VarChar(20)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model Payment {
+  id                BigInt    @id @default(autoincrement())
+  publicId          String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  orderId           BigInt    @map("order_id")
+  method            String    @db.VarChar(20)
+  status            String    @default("pending") @db.VarChar(25)
+  amountPaisa       BigInt    @map("amount_paisa")
+  currency          String    @default("NPR") @db.Char(3)
+  providerReference String?   @map("provider_reference") @db.VarChar(180)
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order    Order                  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  attempts PaymentAttempt[]
+  refunds  Refund[]
+  events   PaymentProviderEvent[]
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model PaymentAttempt {
+  id                    BigInt    @id @default(autoincrement())
+  paymentId             BigInt    @map("payment_id")
+  attemptNumber         Int       @map("attempt_number")
+  providerTransactionId String?   @map("provider_transaction_id") @db.VarChar(180)
+  status                String    @db.VarChar(25)
+  amountPaisa           BigInt    @map("amount_paisa")
+  currency              String    @default("NPR") @db.Char(3)
+  requestReference      String?   @map("request_reference") @db.VarChar(180)
+  failureCode           String?   @map("failure_code") @db.VarChar(100)
+  failureMessage        String?   @map("failure_message")
+  initiatedAt           DateTime  @default(now()) @map("initiated_at") @db.Timestamptz(6)
+  completedAt           DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, attemptNumber])
+  @@map("payment_attempts")
+}
+
+model PaymentProviderEvent {
+  id              BigInt    @id @default(autoincrement())
+  provider        String    @db.VarChar(20)
+  providerEventId String    @map("provider_event_id") @db.VarChar(180)
+  eventType       String    @map("event_type") @db.VarChar(100)
+  paymentId       BigInt?   @map("payment_id")
+  payload         Json
+  signatureValid  Boolean   @default(false) @map("signature_valid")
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(6)
+  processingError String?   @map("processing_error")
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, providerEventId])
+  @@map("payment_provider_events")
+}
+
+model Refund {
+  id              BigInt    @id @default(autoincrement())
+  publicId        String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  paymentId       BigInt    @map("payment_id")
+  returnRequestId BigInt?   @map("return_request_id")
+  amountPaisa     BigInt    @map("amount_paisa")
+  currency        String    @default("NPR") @db.Char(3)
+  method          String    @db.VarChar(30)
+  status          String    @default("pending") @db.VarChar(20)
+  providerRefundId String?  @map("provider_refund_id") @db.VarChar(180)
+  bankReference   String?   @map("bank_reference") @db.VarChar(180)
+  reason          String?
+  initiatedBy     BigInt?   @map("initiated_by")
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  payment       Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  returnRequest ReturnRequest? @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  initiatedUser User?          @relation(fields: [initiatedBy], references: [id], onDelete: SetNull)
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+model Courier {
+  id          BigInt   @id @default(autoincrement())
+  publicId    String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  code        String   @unique @db.VarChar(40)
+  name        String   @db.VarChar(100)
+  isActive    Boolean  @default(true) @map("is_active")
+  bookingMode String   @default("manual") @map("booking_mode") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  shipments   Shipment[]
+  settlements CodSettlement[]
+
+  @@map("couriers")
+}
+
+model Shipment {
+  id               BigInt    @id @default(autoincrement())
+  publicId         String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  orderId          BigInt    @map("order_id")
+  courierId        BigInt    @map("courier_id")
+  trackingNumber   String?   @map("tracking_number") @db.VarChar(180)
+  status           String    @default("not_booked") @db.VarChar(30)
+  shippingFeePaisa BigInt    @default(0) @map("shipping_fee_paisa")
+  codAmountPaisa   BigInt    @default(0) @map("cod_amount_paisa")
+  bookedAt         DateTime? @map("booked_at") @db.Timestamptz(6)
+  handedOverAt     DateTime? @map("handed_over_at") @db.Timestamptz(6)
+  deliveredAt      DateTime? @map("delivered_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order            Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  courier          Courier          @relation(fields: [courierId], references: [id], onDelete: Restrict)
+  events           ShipmentEvent[]
+  deliveryAttempts DeliveryAttempt[]
+  settlement       CodSettlement?
+
+  @@index([orderId])
+  @@map("shipments")
+}
+
+model ShipmentEvent {
+  id           BigInt   @id @default(autoincrement())
+  shipmentId   BigInt   @map("shipment_id")
+  eventCode    String   @map("event_code") @db.VarChar(80)
+  description  String?
+  locationText String?  @map("location_text") @db.VarChar(255)
+  source       String   @default("staff") @db.VarChar(20)
+  occurredAt   DateTime @map("occurred_at") @db.Timestamptz(6)
+  recordedAt   DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+
+  @@index([shipmentId, occurredAt])
+  @@map("shipment_events")
+}
+
+model DeliveryAttempt {
+  id            BigInt   @id @default(autoincrement())
+  shipmentId    BigInt   @map("shipment_id")
+  attemptNumber Int      @map("attempt_number")
+  outcome       String   @db.VarChar(20)
+  failureReason String?  @map("failure_reason")
+  attemptedAt   DateTime @map("attempted_at") @db.Timestamptz(6)
+  recordedBy    BigInt?  @map("recorded_by")
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  actor    User?    @relation(fields: [recordedBy], references: [id], onDelete: SetNull)
+
+  @@unique([shipmentId, attemptNumber])
+  @@map("delivery_attempts")
+}
+
+model ReturnRequest {
+  id            BigInt    @id @default(autoincrement())
+  publicId      String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  orderId       BigInt    @map("order_id")
+  userId        BigInt    @map("user_id")
+  requestType   String    @map("request_type") @db.VarChar(20)
+  status        String    @default("requested") @db.VarChar(25)
+  customerReason String   @map("customer_reason")
+  adminNote     String?   @map("admin_note")
+  requestedAt   DateTime  @default(now()) @map("requested_at") @db.Timestamptz(6)
+  reviewedAt    DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  receivedAt    DateTime? @map("received_at") @db.Timestamptz(6)
+  completedAt   DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  order   Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items   ReturnItem[]
+  refunds Refund[]
+
+  @@index([orderId])
+  @@index([userId, requestedAt(sort: Desc)])
+  @@map("return_requests")
+}
+
+model ReturnItem {
+  id               BigInt  @id @default(autoincrement())
+  returnRequestId  BigInt  @map("return_request_id")
+  orderItemId      BigInt  @map("order_item_id")
+  quantity         Int
+  requestedResolution String @map("requested_resolution") @db.VarChar(20)
+  replacementVariantId BigInt? @map("replacement_variant_id")
+  inspectionResult String? @map("inspection_result") @db.VarChar(20)
+  restockQuantity  Int     @default(0) @map("restock_quantity")
+  adminNote        String? @map("admin_note")
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  orderItem     OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@map("return_items")
+}
+
+model Review {
+  id          BigInt   @id @default(autoincrement())
+  publicId    String   @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId      BigInt   @map("user_id")
+  productId   BigInt   @map("product_id")
+  orderItemId BigInt   @map("order_item_id")
+  rating      Int
+  title       String?  @db.VarChar(160)
+  body        String?
+  status      String   @default("pending") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, orderItemId])
+  @@map("reviews")
+}
+
+model Coupon {
+  id               BigInt    @id @default(autoincrement())
+  publicId         String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  code             String    @unique @db.VarChar(60)
+  description      String?
+  discountType     String    @map("discount_type") @db.VarChar(20)
+  discountValue    BigInt    @map("discount_value")
+  maxDiscountPaisa BigInt?   @map("max_discount_paisa")
+  minimumOrderPaisa BigInt   @default(0) @map("minimum_order_paisa")
+  usageLimitTotal  Int?      @map("usage_limit_total")
+  usageLimitUser   Int?      @map("usage_limit_user")
+  startsAt         DateTime? @map("starts_at") @db.Timestamptz(6)
+  endsAt           DateTime? @map("ends_at") @db.Timestamptz(6)
+  isActive         Boolean   @default(true) @map("is_active")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  redemptions CouponRedemption[]
+
+  @@map("coupons")
+}
+
+model CouponRedemption {
+  id            BigInt   @id @default(autoincrement())
+  couponId      BigInt   @map("coupon_id")
+  userId        BigInt   @map("user_id")
+  orderId       BigInt   @unique @map("order_id")
+  discountPaisa BigInt   @map("discount_paisa")
+  redeemedAt    DateTime @default(now()) @map("redeemed_at") @db.Timestamptz(6)
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@index([couponId, userId])
+  @@map("coupon_redemptions")
+}
+
+model CodSettlement {
+  id                  BigInt    @id @default(autoincrement())
+  publicId            String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  shipmentId          BigInt    @unique @map("shipment_id")
+  courierId           BigInt    @map("courier_id")
+  expectedAmountPaisa BigInt    @map("expected_amount_paisa")
+  receivedAmountPaisa BigInt?   @map("received_amount_paisa")
+  status              String    @default("pending") @db.VarChar(20)
+  courierReference    String?   @map("courier_reference") @db.VarChar(180)
+  receivedAt          DateTime? @map("received_at") @db.Timestamptz(6)
+  reconciledBy        BigInt?   @map("reconciled_by")
+  reconciledAt        DateTime? @map("reconciled_at") @db.Timestamptz(6)
+  note                String?
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  courier  Courier  @relation(fields: [courierId], references: [id], onDelete: Restrict)
+  actor    User?    @relation(fields: [reconciledBy], references: [id], onDelete: SetNull)
+
+  @@map("cod_settlements")
+}
+
+model Complaint {
+  id             BigInt    @id @default(autoincrement())
+  publicId       String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId         BigInt?   @map("user_id")
+  orderId        BigInt?   @map("order_id")
+  contactPhone   String    @map("contact_phone") @db.VarChar(20)
+  subject        String    @db.VarChar(180)
+  message        String
+  status         String    @default("open") @db.VarChar(20)
+  resolutionNote String?   @map("resolution_note")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("complaints")
+}
+
+model Notification {
+  id        BigInt    @id @default(autoincrement())
+  publicId  String    @unique @default(uuid()) @db.Uuid @map("public_id")
+  userId    BigInt    @map("user_id")
+  type      String    @db.VarChar(60)
+  title     String    @db.VarChar(180)
+  body      String
+  data      Json?
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  actorUserId BigInt?  @map("actor_user_id")
+  action      String   @db.VarChar(100)
+  entityType  String   @map("entity_type") @db.VarChar(80)
+  entityId    String   @map("entity_id") @db.VarChar(100)
+  beforeData  Json?    @map("before_data")
+  afterData   Json?    @map("after_data")
+  requestId   String?  @map("request_id") @db.VarChar(100)
+  ipHash      String?  @map("ip_hash")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model IdempotencyRecord {
+  id             BigInt    @id @default(autoincrement())
+  scope          String    @db.VarChar(100)
+  idempotencyKey String    @map("idempotency_key") @db.VarChar(180)
+  requestHash    String    @map("request_hash")
+  responseStatus Int?      @map("response_status")
+  responseBody   Json?     @map("response_body")
+  resourceType   String?   @map("resource_type") @db.VarChar(80)
+  resourceId     String?   @map("resource_id") @db.VarChar(100)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt      DateTime? @map("expires_at") @db.Timestamptz(6)
+
+  @@unique([scope, idempotencyKey])
+  @@map("idempotency_records")
+}
+
+model BackgroundJob {
+  id          BigInt    @id @default(autoincrement())
+  jobType     String    @map("job_type") @db.VarChar(100)
+  payload     Json
+  status      String    @default("queued") @db.VarChar(20)
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz(6)
+  lockedBy    String?   @map("locked_by") @db.VarChar(120)
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+
+  @@index([status, availableAt])
+  @@map("background_jobs")
+}
+
+model DeliveryZone {
+  id               BigInt  @id @default(autoincrement())
+  publicId         String  @unique @default(uuid()) @db.Uuid @map("public_id")
+  code             String  @unique @db.VarChar(60)
+  name             String  @db.VarChar(120)
+  province         String? @db.VarChar(100)
+  district         String? @db.VarChar(100)
+  municipality     String? @db.VarChar(120)
+  deliveryFeePaisa BigInt  @map("delivery_fee_paisa")
+  estimatedMinDays Int?    @map("estimated_min_days")
+  estimatedMaxDays Int?    @map("estimated_max_days")
+  isServiceable    Boolean @default(true) @map("is_serviceable")
+  isActive         Boolean @default(true) @map("is_active")
+
+  @@map("delivery_zones")
+}
+
+model StoreSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?
+  updatedBy   BigInt?  @map("updated_by")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+  @@map("store_settings")
+}

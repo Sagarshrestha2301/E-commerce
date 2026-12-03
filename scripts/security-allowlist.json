@@ -1,0 +1,26 @@
+{
+  "$comment": "Dependency findings accepted for launch. Each entry needs a reason and a review date; the scan fails once the date passes.",
+  "accepted": [
+    {
+      "package": "effect",
+      "severity": "high",
+      "advisory": "GHSA-7589-6fvf-x4pw",
+      "until": "2027-03-01",
+      "reason": "Reached only through the prisma CLI dev toolchain (@prisma/config), which is not bundled into the Next.js runtime. The only offered fix downgrades prisma to 6.12.0, a breaking change."
+    },
+    {
+      "package": "@prisma/config",
+      "severity": "high",
+      "advisory": "GHSA-7589-6fvf-x4pw",
+      "until": "2027-03-01",
+      "reason": "Dev-only wrapper around effect for the prisma CLI; no runtime path from the application."
+    },
+    {
+      "package": "prisma",
+      "severity": "high",
+      "advisory": "GHSA-7589-6fvf-x4pw",
+      "until": "2027-03-01",
+      "reason": "CLI used for migrations and seeding only. Revisit when Prisma 8 is stable."
+    }
+  ]
+}

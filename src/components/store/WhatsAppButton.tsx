@@ -1,0 +1,19 @@
+import { whatsappHref } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "./WhatsAppIcon";
+
+const message = "Hi AARAM, I'd like help with an order.";
+
+export function WhatsAppButton({ phone }: { phone: string }) {
+  return (
+    <a
+      href={whatsappHref(phone, message)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Order or ask for help on WhatsApp"
+      className="wa-tag"
+    >
+      <WhatsAppIcon className="h-[18px] w-[18px] shrink-0" />
+      <span className="wa-tag-label">Order on WhatsApp</span>
+    </a>
+  );
+}

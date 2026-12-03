@@ -30,3 +30,19 @@ Thumbs.db
 # Prisma local database files
 *.db
 *.db-journal
+
+# TypeScript build info
+*.tsbuildinfo
+
+
+
+#agents
+.agents/
+.claude/
+skills-lock.json
+
+#docs
+docs/
+
+# Generated Prisma client (recreated by `npm install` / `prisma generate`)
+src/generated/

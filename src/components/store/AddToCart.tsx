@@ -1,0 +1,228 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { apiFetch, notifyCartUpdated } from "@/lib/client";
+
+type Variant = {
+  id: string;
+  sku: string;
+  options: {
+    size: string | null;
+    sizeCode: string | null;
+    color: string | null;
+    colorCode: string | null;
+    colorHex: string | null;
+    material: string | null;
+  };
+  price: { formatted: string };
+  purchasable: boolean;
+  availability: string;
+};
+
+export function AddToCart({
+  variants,
+  productName
+}: {
+  variants: Variant[];
+  productName: string;
+}) {
+  const colors = useMemo(() => {
+    const seen = new Map<string, { code: string; name: string; hex: string | null }>();
+    for (const variant of variants) {
+      if (variant.options.colorCode && !seen.has(variant.options.colorCode)) {
+        seen.set(variant.options.colorCode, {
+          code: variant.options.colorCode,
+          name: variant.options.color ?? variant.options.colorCode,
+          hex: variant.options.colorHex
+        });
+      }
+    }
+    return [...seen.values()];
+  }, [variants]);
+
+  const sizes = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const variant of variants) {
+      if (variant.options.sizeCode && !seen.has(variant.options.sizeCode)) {
+        seen.set(variant.options.sizeCode, variant.options.size ?? variant.options.sizeCode);
+      }
+    }
+    return [...seen.entries()].map(([code, label]) => ({ code, label }));
+  }, [variants]);
+
+  const firstAvailable = variants.find((variant) => variant.purchasable) ?? variants[0];
+  const [colorCode, setColorCode] = useState(firstAvailable?.options.colorCode ?? "");
+  const [sizeCode, setSizeCode] = useState(firstAvailable?.options.sizeCode ?? "");
+  const [quantity, setQuantity] = useState(1);
+  const [status, setStatus] = useState<"idle" | "adding" | "added">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const selected =
+    variants.find(
+      (variant) =>
+        (variant.options.colorCode ?? "") === colorCode &&
+        (variant.options.sizeCode ?? "") === sizeCode
+    ) ?? null;
+
+  function isSizeAvailable(size: string) {
+    return variants.some(
+      (variant) =>
+        (variant.options.colorCode ?? "") === colorCode &&
+        variant.options.sizeCode === size &&
+        variant.purchasable
+    );
+  }
+
+  async function add() {
+    if (!selected) return;
+    setStatus("adding");
+    setError(null);
+    try {
+      await apiFetch("/api/v1/cart/items", {
+        method: "POST",
+        body: JSON.stringify({ variantId: selected.id, quantity })
+      });
+      setStatus("added");
+      notifyCartUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add to bag");
+      setStatus("idle");
+    }
+  }
+
+  async function wishlist() {
+    if (!selected) return;
+    try {
+      await apiFetch("/api/v1/wishlist", {
+        method: "POST",
+        body: JSON.stringify({ variantId: selected.id })
+      });
+      setError(null);
+      setStatus("added");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign in to save items");
+    }
+  }
+
+  return (
+    <div className="mt-6 space-y-5">
+      {colors.length > 1 ? (
+        <div>
+          <p className="label">Colour: {selected?.options.color ?? colors[0]?.name}</p>
+          <div className="flex flex-wrap gap-2">
+            {colors.map((color) => (
+              <button
+                key={color.code}
+                type="button"
+                onClick={() => {
+                  setColorCode(color.code);
+                  setStatus("idle");
+                }}
+                aria-label={color.name}
+                aria-pressed={colorCode === color.code}
+                className={`flex h-9 w-9 items-center justify-center border ${
+                  colorCode === color.code ? "border-[var(--foreground)]" : "border-[var(--line)]"
+                }`}
+              >
+                <span
+                  className="block h-6 w-6 border border-black/10"
+                  style={{ background: color.hex ?? "var(--surface-strong)" }}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {sizes.length > 1 ? (
+        <div>
+          <div className="flex items-center justify-between">
+            <p className="label !mb-0">Size</p>
+            <a href="#size-guide" className="text-[11px] underline decoration-[var(--line)]">
+              Size guide
+            </a>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {sizes.map((size) => {
+              const available = isSizeAvailable(size.code);
+              return (
+                <button
+                  key={size.code}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => {
+                    setSizeCode(size.code);
+                    setStatus("idle");
+                  }}
+                  aria-pressed={sizeCode === size.code}
+                  className={`min-w-11 border px-3 py-2 text-xs ${
+                    sizeCode === size.code
+                      ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
+                      : "border-[var(--line)] bg-[var(--card)]"
+                  } ${!available ? "line-through opacity-40" : ""}`}
+                >
+                  {size.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-4">
+        <div className="flex items-center border border-[var(--line)] bg-[var(--card)]">
+          <button
+            type="button"
+            aria-label="Decrease quantity"
+            className="px-3 py-2"
+            onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm">{quantity}</span>
+          <button
+            type="button"
+            aria-label="Increase quantity"
+            className="px-3 py-2"
+            onClick={() => setQuantity((value) => Math.min(20, value + 1))}
+          >
+            +
+          </button>
+        </div>
+        <p className="text-lg">{selected?.price.formatted}</p>
+      </div>
+
+      {selected && !selected.purchasable ? (
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--danger)]">
+          This combination is currently out of stock
+        </p>
+      ) : null}
+      {error ? <p className="text-xs text-[var(--danger)]">{error}</p> : null}
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          className="btn flex-1"
+          disabled={!selected?.purchasable || status === "adding"}
+          onClick={add}
+        >
+          {status === "adding"
+            ? "Adding…"
+            : status === "added"
+              ? "Added to bag"
+              : `Add ${productName} to bag`}
+        </button>
+        <button type="button" className="btn btn-outline" disabled={!selected} onClick={wishlist}>
+          Save
+        </button>
+      </div>
+
+      {status === "added" ? (
+        <Link href="/cart" className="block text-center text-xs underline decoration-[var(--line)]">
+          View bag and checkout
+        </Link>
+      ) : null}
+    </div>
+  );
+}
