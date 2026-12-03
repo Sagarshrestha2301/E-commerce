@@ -151,12 +151,12 @@ remaining gaps by milestone:
     backup/restore drill are still open.
 -   **M3/M6** --- no object-storage upload flow; payments remain sandbox
     simulators with no eSewa/Khalti adapter or credentials.
--   **M7/M8** --- no Kanban order view, no admin new-order notification,
-    no return-to-sender workflow, no automated refund retry, and no
-    courier API integration.
--   **M10** --- no courier-expense report or export, no audit-log
-    retention job, no COD remittance reconciliation test, and no
-    production error monitoring.
+-   **M7/M8** --- the Kanban board is read-only (actions stay on the
+    order page), no admin new-order notification, no return-to-sender
+    workflow, no automated refund retry, and no courier API integration.
+-   **M10** --- no audit-log retention job, no COD remittance
+    reconciliation test with a real courier file, and no production
+    error monitoring.
 -   **M11** --- no load/performance measurements, no backup restore drill,
     no mobile visual review, and the legal/tax/provider gates are open.
 
@@ -531,7 +531,7 @@ Allow staff to process, pack and hand orders to courier partners.
 
 -   [done] Build admin shell and permission-aware navigation.
 -   [done] Build dashboard summary and recent orders.
--   [partial] Build order table and Kanban views.
+-   [done] Build order table and Kanban views.
 -   [done] Build order detail and action panel.
 -   [done] Implement processing/packing/ready-for-dispatch commands.
 -   [done] Implement courier assignment for Pathao and Nepal Can Move.
@@ -679,9 +679,9 @@ Complete owner/staff operational controls and business visibility.
 -   [done] Implement permission matrix UI.
 -   [done] Implement dashboard KPI definitions.
 -   [partial] Implement sales/revenue/discount/refund reports.
--   [partial] Implement inventory, courier expense and COD settlement reports.
+-   [done] Implement inventory, courier expense and COD settlement reports.
 -   [done] Implement product performance reports.
--   [partial] Implement report filters and export if approved.
+-   [done] Implement report filters and export if approved.
 -   [partial] Implement store settings and delivery-zone management.
 -   [partial] Implement audit log UI and retention policy.
 -   [left] Add backup monitoring and restore procedure.
@@ -1197,7 +1197,7 @@ orders, payments, fulfillment, returns, refunds, account features, staff
 permissions and reporting.
 
 Remaining work is the `[partial]` and `[left]` list: real eSewa/Khalti and
-courier adapters (with credentials), object storage, Kanban and
-return-to-sender flows, audit retention, backup/restore and load drills, a
+courier adapters (with credentials), object storage, a writable Kanban
+workflow and return-to-sender flow, audit retention, backup/restore and load drills, a
 mobile visual review, and the business/legal/tax gates. Launch readiness
 detail lives in `07-launch-readiness.md`.

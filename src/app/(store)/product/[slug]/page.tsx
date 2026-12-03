@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/store/AddToCart";
 import { ProductCard } from "@/components/store/ProductCard";
+import { ProductGallery } from "@/components/store/ProductGallery";
 import { WhatsAppIcon } from "@/components/store/WhatsAppIcon";
 import { getSettings } from "@/lib/settings";
 import { whatsappHref } from "@/lib/whatsapp";
@@ -71,33 +72,7 @@ export default async function ProductPage({
 
       <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
         <div>
-          <div className="image-shell relative aspect-[3/4] overflow-hidden border border-line bg-[var(--surface)]">
-            {product.images[0] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={product.images[0].url}
-                alt={product.images[0].altText ?? product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-[10px] uppercase tracking-[0.22em] text-[var(--muted)]">
-                Photography coming soon
-              </div>
-            )}
-          </div>
-          {product.images.length > 1 ? (
-            <div className="mt-3 grid grid-cols-4 gap-3">
-              {product.images.slice(1).map((image) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={image.id}
-                  src={image.url}
-                  alt={image.altText ?? product.name}
-                  className="aspect-[3/4] w-full object-cover"
-                />
-              ))}
-            </div>
-          ) : null}
+          <ProductGallery images={product.images} productName={product.name} />
         </div>
 
         <div className="lg:sticky lg:top-24 lg:self-start">
@@ -214,7 +189,7 @@ export default async function ProductPage({
       {related.products.length > 1 ? (
         <section className="mt-20">
           <h2 className="text-2xl md:text-3xl">You may also like</h2>
-          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
+          <div className="stagger mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
             {related.products.filter((item) => item.slug !== product.slug).slice(0, 4).map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}

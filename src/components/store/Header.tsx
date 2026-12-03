@@ -232,7 +232,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
         </div>
 
         {searchOpen ? (
-          <div id="site-search" className="border-t border-line bg-paper">
+          <div id="site-search" className="panel-in border-t border-line bg-paper">
             <div className="shell py-5">
               <form onSubmit={search} className="flex items-center gap-3">
                 <SearchIcon />
@@ -277,7 +277,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
         ) : null}
 
         {open ? (
-          <div id="mobile-menu" className="border-t border-line bg-paper md:hidden">
+          <div id="mobile-menu" className="panel-in border-t border-line bg-paper md:hidden">
             <div className="shell py-6">
               <nav aria-label="Mobile navigation" className="border-t border-line">
                 {navLinks.map((link, index) => (
@@ -285,7 +285,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="flex items-baseline justify-between border-b border-line py-3.5"
+                    className="flex items-baseline justify-between border-b border-line py-3.5 transition-colors hover:text-[var(--accent)]"
                   >
                     <span className="font-display text-[1.5rem]">{link.label}</span>
                     <span className="text-[11px] tabular-nums text-[var(--muted)]">

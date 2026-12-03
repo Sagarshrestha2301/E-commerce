@@ -99,8 +99,8 @@ export function CartClient() {
         <div className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
           {cart.items.map((item) => (
             <div key={item.id} className="flex gap-4 py-5">
-              <Link href={`/product/${item.productSlug}`} className="w-24 shrink-0">
-                <div className="aspect-[3/4] overflow-hidden bg-[var(--surface)]">
+              <Link href={`/product/${item.productSlug}`} className="group w-24 shrink-0">
+                <div className="image-shell aspect-[3/4] overflow-hidden bg-[var(--surface)]">
                   {item.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.image} alt={item.productName} className="h-full w-full object-cover" />
@@ -111,7 +111,12 @@ export function CartClient() {
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <Link href={`/product/${item.productSlug}`} className="text-sm">{item.productName}</Link>
+                      <Link
+                        href={`/product/${item.productSlug}`}
+                        className="text-sm underline decoration-transparent decoration-1 underline-offset-4 transition-colors hover:decoration-ink/40"
+                      >
+                        {item.productName}
+                      </Link>
                       <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
                         {[item.options.size, item.options.color].filter(Boolean).join(" · ")}
                       </p>
@@ -127,7 +132,7 @@ export function CartClient() {
                     <button
                       type="button"
                       aria-label="Decrease quantity"
-                      className="px-2.5 py-1"
+                      className="px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
                       onClick={() => update(item, Math.max(0, item.quantity - 1))}
                     >
                       −
@@ -136,7 +141,7 @@ export function CartClient() {
                     <button
                       type="button"
                       aria-label="Increase quantity"
-                      className="px-2.5 py-1"
+                      className="px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
                       disabled={item.quantity >= Math.min(20, item.availableQuantity)}
                       onClick={() => update(item, item.quantity + 1)}
                     >
@@ -145,7 +150,7 @@ export function CartClient() {
                   </div>
                   <button
                     type="button"
-                    className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] underline"
+                    className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] underline transition-colors hover:text-[var(--danger)]"
                     onClick={() => remove(item)}
                   >
                     Remove

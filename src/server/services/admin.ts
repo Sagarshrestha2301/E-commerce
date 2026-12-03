@@ -531,6 +531,28 @@ export async function productReport() {
   });
 }
 
+/** Courier spend and COD exposure, grouped by courier. */
+export async function courierExpenseReport() {
+  const [couriers, grouped] = await Promise.all([
+    prisma.courier.findMany({ orderBy: { name: "asc" } }),
+    prisma.shipment.groupBy({
+      by: ["courierId"],
+      _count: { _all: true },
+      _sum: { shippingFeePaisa: true, codAmountPaisa: true }
+    })
+  ]);
+  return couriers.map((courier) => {
+    const row = grouped.find((entry) => entry.courierId === courier.id);
+    return {
+      courier: courier.name,
+      code: courier.code,
+      shipments: row?._count._all ?? 0,
+      shippingFeePaisa: Number(row?._sum.shippingFeePaisa ?? 0),
+      codAmountPaisa: Number(row?._sum.codAmountPaisa ?? 0)
+    };
+  });
+}
+
 export async function inventoryReport() {
   const rows = await prisma.inventory.findMany({
     include: { variant: { include: { product: true, size: true, color: true } } },

@@ -1,0 +1,266 @@
+# What you need to do yourself
+
+Everything the code can do for you is already built and tested. This file is
+the list of things **only you can do**: create accounts, pay for services,
+make business/legal decisions, and check the real thing on a phone.
+
+Companion docs: `docs/07-launch-readiness.md` (status), `docs/05-development-roadmap-and-testing.md` (annotated roadmap).
+
+---
+
+## 0. One-time local setup
+
+- [ ] Install Node 22 (`.nvmrc` says 22) and npm 10.
+- [ ] Create `.env` from `.env.example` and fill in real local values.
+- [ ] Start a PostgreSQL database (Prisma Dev, Docker, or local Postgres).
+
+```bash
+cp .env.example .env
+npm install
+npx prisma migrate deploy
+npm run db:seed
+npm run dev
+```
+
+- [ ] Run the automated gates once so you know your machine is healthy:
+
+```bash
+npm run check              # lint + typecheck + unit tests
+npm test                   # 13 unit tests
+npm run test:integration   # needs `npm run dev` running + OTP_DEV_MODE=true
+npm run build
+npm run security
+node scripts/smoke.mjs http://localhost:3000
+```
+
+Integration tests write to the same database as development. Do not point them
+at production. They create test products, orders and users.
+
+- [ ] Log in locally with a phone number (the dev OTP is shown on the login
+      screen while `OTP_DEV_MODE=true`). Owner account is `+9779800000001`.
+
+---
+
+## 1. Decide and buy the external services
+
+These are decisions, not code. Nothing below is connected yet.
+
+| Decision | What to create | Where it goes |
+| --- | --- | --- |
+| Hosting | Vercel, a VPS, or a Node host that supports Next.js 16 | Deployment target |
+| Production database | Managed PostgreSQL (Neon, Supabase, RDS, etc.) with daily backups | `DATABASE_URL` |
+| SMS gateway | A Nepali SMS provider with a sender ID | `SMS_API_URL`, `SMS_API_KEY` |
+| Payments | eSewa and/or Khalti merchant accounts (sandbox first) | `PAYMENT_WEBHOOK_SECRET`; real adapter still needs building |
+| Courier | Pathao merchant account and/or Nepal Can Move | Booking refs are manual today; API still needs building |
+| Image storage | S3-compatible bucket or Cloudinary (currently images are URL/metadata only) | New upload flow + env vars |
+| Error monitoring | Sentry or similar (logs are structured JSON, but nothing ships them anywhere yet) | DSN + integration |
+
+- [ ] Pick one option in each row and write the choice down.
+- [ ] Do not paste credentials into chat, issues, or the repo. Keep them in the
+      host's secret manager and your local `.env` only.
+
+---
+
+## 2. Deploy the app
+
+- [ ] Create the production database and copy its connection string.
+- [ ] Generate long random secrets (do not reuse the dev ones):
+
+```bash
+openssl rand -hex 32   # OTP_PEPPER
+openssl rand -hex 32   # PAYMENT_WEBHOOK_SECRET
+openssl rand -hex 32   # JOB_RUNNER_SECRET
+```
+
+- [ ] Set these production environment variables:
+
+```text
+DATABASE_URL=postgresql://...        # with sslmode=require for managed Postgres
+APP_BASE_URL=https://your-domain.com
+NEXT_PUBLIC_APP_URL=https://your-domain.com
+OTP_PEPPER=<random 64 hex chars>
+OTP_DEV_MODE=false                   # MUST be false
+PAYMENT_WEBHOOK_SECRET=<random 64 hex chars>
+PAYMENT_SANDBOX=false                # simulator is disabled in production
+JOB_RUNNER_SECRET=<random 64 hex chars>
+SMS_API_URL=<provider endpoint>
+SMS_API_KEY=<provider key>
+LOG_LEVEL=info
+```
+
+- [ ] Deploy, then confirm `https://your-domain.com/api/health` returns
+      `{"status":"ok","database":"up"}`.
+- [ ] Confirm the site is HTTPS-only and the session cookie is `Secure`
+      (browser dev tools → Application → Cookies → `session_token`).
+- [ ] Run migrations as a controlled release step, not from the app:
+
+```bash
+npx prisma migrate deploy
+```
+
+- [ ] Seed **reference data only** in production (permissions, roles, courier
+      and delivery-zone rows). `npm run db:seed` also inserts demo products and
+      demo orders, so either ask me to split a reference-only seed or clean the
+      demo rows out before launch.
+- [ ] Change or remove the seeded owner phone `+9779800000001` if it is not
+      your real number; promote your own account to owner instead.
+
+---
+
+## 3. Schedule the background worker
+
+Reservations expire and unpaid orders are cancelled by a job, not by a timer
+inside the app.
+
+- [ ] Call this every 5–15 minutes from your host's cron/scheduler:
+
+```bash
+curl -X POST https://your-domain.com/api/v1/jobs/run \
+  -H "Authorization: Bearer $JOB_RUNNER_SECRET"
+```
+
+- [ ] Verify it returns `{"data":{"expired":N,"checked":N}}` and that a test
+      unpaid order becomes `cancelled` after its reservation window.
+
+---
+
+## 4. Payments (the biggest open item)
+
+The current online payment flow is a **sandbox simulator**. It marks orders paid
+only from server-side verification, but it is not eSewa or Khalti.
+
+- [ ] Open merchant/sandbox accounts with eSewa and Khalti.
+- [ ] Read their current integration docs (signature format, callback payload,
+      amount/currency rules, refund API).
+- [ ] Hand the docs + sandbox credentials to me (or a developer) to build the
+      real adapters behind the existing `startPaymentAttempt` /
+      `handleProviderCallback` contract.
+- [ ] Register the webhook URLs with each provider:
+
+```text
+https://your-domain.com/api/v1/payments/webhooks/esewa
+https://your-domain.com/api/v1/payments/webhooks/khalti
+```
+
+- [ ] Test in sandbox: success, failure, cancelled, duplicate callback,
+      late success, wrong amount, refund and partial refund.
+- [ ] Only then set `PAYMENT_SANDBOX=false` and take real money.
+
+Until this is done, keep online payments off or clearly labelled as a demo.
+
+---
+
+## 5. SMS
+
+- [ ] Get a sender ID approved and test delivery to a real Nepali number.
+- [ ] Set `SMS_API_URL` and `SMS_API_KEY`.
+- [ ] Switch `OTP_DEV_MODE=false`.
+- [ ] Request an OTP on a real phone and verify the code arrives and logs in.
+- [ ] Confirm a provider outage shows an error rather than a fake "code sent"
+      screen (the app returns a 500 when SMS delivery fails).
+
+---
+
+## 6. Courier and COD
+
+- [ ] Decide whether the first launch is manual booking (current state) or API
+      booking.
+- [ ] If manual: train staff on assign → book (tracking number) → hand over →
+      mark delivered → record COD settlement.
+- [ ] If API: get Pathao / Nepal Can Move API credentials and docs; this is
+      still to be built.
+- [ ] Agree the COD remittance schedule with the courier and record settlements
+      in `/admin` so collected cash is not confused with money received.
+- [ ] Do one real test parcel end to end, including a failed delivery attempt.
+
+---
+
+## 7. Images and product content
+
+- [ ] Choose image storage (see §1). Today the admin can attach an image URL or
+      storage key, but there is no upload flow.
+- [ ] Once storage is chosen, I can add signed uploads and wire the product
+      form to it.
+- [ ] Enter the real catalogue: names, descriptions, fabric/fit/care, sizes,
+      colours, SKUs, prices, stock and at least one image per product.
+- [ ] Check a product on a phone: size selector, add to cart, checkout.
+- [ ] Confirm every policy page (`/policies/shipping`, `/policies/returns-exchanges`,
+      `/policies/privacy`, `/policies/terms`) matches how you actually operate.
+
+---
+
+## 8. Backups, monitoring and incidents
+
+- [ ] Turn on the database provider's daily backups **and** point-in-time
+      recovery if available.
+- [ ] Do a restore drill on staging and time it. The local `pg_dump` 18.6 client
+      cannot dump the Prisma Dev PostgreSQL 19 server, so use a matching client
+      on staging.
+- [ ] Confirm you can restore yesterday's data into a fresh database.
+- [ ] Wire the structured logs (`http.request`, `http.unhandled_error`) and
+      `/api/health` into your host's log/alerting service.
+- [ ] Write down who is called when the site is down, payments fail, or stock is
+      wrong.
+- [ ] Rotate the dev secrets before launch. If a secret was ever pasted
+      somewhere public, rotate it again.
+
+---
+
+## 9. Legal, tax and business (external professionals)
+
+- [ ] Register the business and confirm PAN/VAT applicability.
+- [ ] Confirm e-commerce portal/listing obligations in Nepal.
+- [ ] Have an accountant approve tax-inclusive pricing and the invoice fields
+      (the invoice currently says prices include applicable taxes and is not a
+      VAT tax invoice).
+- [ ] Have a lawyer review the terms, privacy, shipping and returns/exchanges
+      policies, and the consumer-complaint process.
+- [ ] Confirm the voluntary size-exchange window (`orders.exchangeWindowDays`,
+      default 3 days) does not undercut statutory remedies.
+- [ ] Confirm the refund method and timeline for COD orders (bank transfer with
+      a recorded reference is enforced in code).
+- [ ] Publish a real support phone/email and escalation path.
+
+---
+
+## 10. Manual QA before launch (things tests cannot judge)
+
+- [ ] Walk the full customer journey on a real phone, on mobile data:
+      browse → product → cart → login → address → COD checkout → confirm COD.
+- [ ] Do the same journey as staff on desktop: order → dispatch → handover →
+      delivered → COD settlement.
+- [ ] Request a return and an exchange; confirm the customer sees a clear status.
+- [ ] Check empty states (empty cart, no orders, no notifications), error pages,
+      and slow-network loading.
+- [ ] Check keyboard navigation and focus on the product and checkout pages.
+- [ ] Review the admin order list on a laptop screen with realistic order counts.
+- [ ] Spot-check the printed invoice and packing slip on paper.
+
+---
+
+## 11. Known code gaps you can hand back to me
+
+These are not blockers you must do yourself — they are remaining build items:
+
+- [ ] Real eSewa/Khalti adapters and courier API integration.
+- [ ] Object-storage upload flow.
+- [ ] Kanban board for admin orders.
+- [ ] Return-to-sender workflow and automated refund retry/reconciliation.
+- [ ] Courier-expense report, CSV export, audit-log retention job.
+- [ ] Load/performance measurements on production-like data.
+- [ ] Redis-backed rate limiting if you run more than one app instance.
+- [ ] Error-monitoring SDK once you pick a provider.
+
+---
+
+## 12. Launch-day checklist
+
+- [ ] `OTP_DEV_MODE=false`, `PAYMENT_SANDBOX=false`, real secrets set.
+- [ ] Migrations applied; reference data seeded; demo data absent.
+- [ ] `/api/health` green; HTTPS and Secure cookie confirmed.
+- [ ] SMS sends a real OTP; login works on a real phone.
+- [ ] One real COD order placed, confirmed, dispatched, delivered, settled.
+- [ ] One real payment (sandbox) captured and refunded.
+- [ ] Scheduler running and reservations expiring.
+- [ ] Backups on; restore tested; support contacts published.
+- [ ] Owner sign-off recorded in `docs/07-launch-readiness.md`.

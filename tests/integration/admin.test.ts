@@ -154,17 +154,40 @@ test("business reports render for permitted staff", async () => {
     "inventory",
     "products",
     "refunds",
-    "cod-settlements"
+    "cod-settlements",
+    "courier-expenses"
   ]) {
     const response = await owner.client.get(`/api/v1/admin/reports/${report}`);
     assert.equal(response.status, 200, `${report}: ${JSON.stringify(response.body)}`);
   }
+
+  const csv = await owner.client.get("/api/v1/admin/reports/courier-expenses?format=csv");
+  assert.equal(csv.status, 200);
+  assert.match(csv.headers.get("content-type") ?? "", /text\/csv/);
+  assert.match(String(csv.body), /courier,code,shipments,shippingFeePaisa,codAmountPaisa/);
+  assert.match(csv.headers.get("content-disposition") ?? "", /attachment; filename="courier-expenses\.csv"/);
+  const salesCsv = await owner.client.get("/api/v1/admin/reports/sales?format=csv");
+  assert.equal(salesCsv.status, 200);
+  assert.match(String(salesCsv.body), /^day,orders,grossPaisa/);
+
   const unknown = await owner.client.get("/api/v1/admin/reports/nonsense");
   assert.equal(unknown.status, 404);
 
   const customer = await login();
   const denied = await customer.client.get("/api/v1/admin/reports/sales");
   assert.equal(denied.status, 403);
+});
+
+test("order board renders the same authorised data as the table view", async () => {
+  const owner = await loginOwner();
+  const board = await owner.client.get("/admin/orders?view=board");
+  assert.equal(board.status, 200);
+  assert.match(String(board.body), /Orders by stage/);
+  assert.match(String(board.body), /board-col/);
+
+  const customer = await login();
+  const denied = await customer.client.get("/admin/orders?view=board");
+  assert.doesNotMatch(String(denied.body), /Orders by stage/);
 });
 
 test("audit trail is readable and records sensitive operations", async () => {

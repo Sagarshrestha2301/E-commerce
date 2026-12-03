@@ -1,5 +1,11 @@
+import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
-import { inventoryReport, productReport, salesReport } from "@/server/services/admin";
+import {
+  courierExpenseReport,
+  inventoryReport,
+  productReport,
+  salesReport
+} from "@/server/services/admin";
 import { formatPaisa } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
@@ -8,11 +14,19 @@ export default async function AdminReportsPage() {
   await requireAdminPage("reports.read");
   const to = new Date();
   const from = new Date(Date.now() - 30 * 86_400_000);
-  const [sales, products, inventory] = await Promise.all([
+  const [sales, products, inventory, couriers] = await Promise.all([
     salesReport(from, to),
     productReport(),
-    inventoryReport()
+    inventoryReport(),
+    courierExpenseReport()
   ]);
+
+  const exports = [
+    { label: "Sales", href: "/api/v1/admin/reports/sales?format=csv" },
+    { label: "Products", href: "/api/v1/admin/reports/products?format=csv" },
+    { label: "Inventory", href: "/api/v1/admin/reports/inventory?format=csv" },
+    { label: "Courier expenses", href: "/api/v1/admin/reports/courier-expenses?format=csv" }
+  ];
 
   return (
     <div>
@@ -21,6 +35,14 @@ export default async function AdminReportsPage() {
       <p className="mt-1 text-[11px] text-[var(--muted)]">
         Last 30 days. Gross order value is not recognised revenue; refunds are shown separately.
       </p>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">Export CSV</span>
+        {exports.map((entry) => (
+          <a key={entry.label} href={entry.href} className="btn btn-outline !min-h-8 !px-3 !py-1.5 !text-[10px]">
+            {entry.label}
+          </a>
+        ))}
+      </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
@@ -82,9 +104,52 @@ export default async function AdminReportsPage() {
           </table>
         </section>
       </div>
+      <section className="mt-8 card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg">Courier expenses and COD exposure</h2>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not a page */}
+          <a
+            href="/api/v1/admin/reports/courier-expenses?format=csv"
+            className="text-[10px] underline decoration-line underline-offset-4"
+          >
+            Export CSV
+          </a>
+        </div>
+        <table className="table mt-2">
+          <thead>
+            <tr>
+              <th>Courier</th>
+              <th>Shipments</th>
+              <th>Shipping spend</th>
+              <th>COD in transit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {couriers.map((row) => (
+              <tr key={row.code}>
+                <td>{row.courier}</td>
+                <td>{row.shipments}</td>
+                <td>{formatPaisa(row.shippingFeePaisa)}</td>
+                <td>{formatPaisa(row.codAmountPaisa)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-2 text-[10px] text-[var(--muted)]">
+          Shipping spend is the fee recorded on each shipment. COD in transit is money the courier
+          is holding, not revenue received; reconcile it under COD settlement before treating it as
+          cash.
+        </p>
+      </section>
+
       <p className="mt-4 text-[10px] text-[var(--muted)]">
-        Additional reports available through the API: refunds, couriers and COD settlement. Report
-        timezone and date boundaries follow the server (UTC) unless a timezone is specified.
+        Additional reports available through the API: refunds and COD settlement, both with
+        <code className="mx-1">?format=csv</code>. Report timezone and date boundaries follow the
+        server (UTC) unless a timezone is specified.{" "}
+        <Link href="/admin/orders?view=board" className="underline">
+          Open the order board
+        </Link>
+        .
       </p>
     </div>
   );

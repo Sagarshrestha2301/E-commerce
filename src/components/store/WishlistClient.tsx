@@ -70,7 +70,7 @@ export function WishlistClient() {
   return (
     <div>
       {message ? <p className="mb-4 border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs">{message}</p> : null}
-      <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-6 md:grid-cols-4">
         {items.map((item) => (
           <article key={item.variantId}>
             <Link href={`/product/${item.productSlug}`}>

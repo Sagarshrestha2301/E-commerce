@@ -111,14 +111,21 @@ export async function ShopScreen({
             <div className="col-span-2 lg:col-auto">
               <p className="label">Category</p>
               <div className="space-y-1 text-sm">
-                <Link href="/shop" className="block py-0.5">
+                <Link
+                  href="/shop"
+                  className={`block py-0.5 transition-colors hover:text-ink ${
+                    categorySlug ? "text-[var(--muted)]" : "underline"
+                  }`}
+                >
                   All
                 </Link>
                 {categories.map((item) => (
                   <Link
                     key={item.id}
                     href={`/shop/${item.slug}`}
-                    className={`block py-0.5 ${item.slug === categorySlug ? "underline" : "text-[var(--muted)]"}`}
+                    className={`block py-0.5 transition-colors hover:text-ink ${
+                      item.slug === categorySlug ? "underline" : "text-[var(--muted)]"
+                    }`}
                   >
                     {item.name}
                   </Link>
@@ -220,7 +227,7 @@ export async function ShopScreen({
             </div>
           ) : null}
           {result.products.length ? (
-            <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
+            <div className="stagger grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
               {result.products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

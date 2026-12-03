@@ -52,7 +52,7 @@ export default async function SearchPage({
           <p className="eyebrow mt-8 tabular-nums">
             {result.total} {result.total === 1 ? "piece" : "pieces"}
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+          <div className="stagger mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
             {result.products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

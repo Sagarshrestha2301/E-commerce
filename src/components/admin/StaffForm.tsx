@@ -35,7 +35,15 @@ export function StaffForm({ roles }: { roles: Array<{ code: string; name: string
     <form onSubmit={submit} className="grid gap-3 border border-[var(--line)] bg-[var(--card)] p-4 sm:grid-cols-3">
       <div>
         <label className="label">Phone</label>
-        <input className="input" required value={values.phone} onChange={(event) => setValues((c) => ({ ...c, phone: event.target.value }))} placeholder="98XXXXXXXX" />
+        <input
+          className="input"
+          required
+          inputMode="tel"
+          autoComplete="tel"
+          value={values.phone}
+          onChange={(event) => setValues((c) => ({ ...c, phone: event.target.value }))}
+          placeholder="98XXXXXXXX"
+        />
       </div>
       <div>
         <label className="label">Display name</label>

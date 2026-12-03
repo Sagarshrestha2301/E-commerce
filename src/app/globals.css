@@ -48,6 +48,15 @@
   --sans: var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Motion tokens: short for feedback, medium for state change, long for
+     arrivals. Never one duration for everything. */
+  --dur-1: 140ms;
+  --dur-2: 240ms;
+  --dur-3: 420ms;
+
   --radius: 2px;
 }
 
@@ -116,6 +125,18 @@ button {
   cursor: pointer;
 }
 
+/* Interaction baseline. Every control answers the pointer on the same short
+   beat; components below can still override with their own timing. */
+:where(a, button, summary, input, select, textarea) {
+  transition:
+    color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    text-decoration-color var(--dur-1) var(--ease),
+    opacity var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease-out);
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
@@ -124,6 +145,16 @@ button:disabled {
 img {
   display: block;
   max-width: 100%;
+}
+
+/* iOS zooms any focused control below 16px. Phones are the main storefront
+   in Nepal, so keep inputs at 16px there. */
+@media (max-width: 640px) {
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
 }
 
 ::selection {
@@ -187,11 +218,13 @@ img {
   letter-spacing: -0.025em;
 }
 
-/* Small standalone action: text button that still meets the 24px target. */
+/* Small standalone action. 44px is the touch target on phones; the negative
+   margin keeps dense text rows visually tight. */
 .tap {
   display: inline-flex;
   align-items: center;
-  min-height: 1.5rem;
+  min-height: 2.75rem;
+  margin-block: -0.6rem;
 }
 
 /* --------------------------------------------------------------- buttons */
@@ -212,9 +245,16 @@ img {
   letter-spacing: 0.01em;
   line-height: 1;
   transition:
-    background-color 180ms var(--ease),
-    color 180ms var(--ease),
-    border-color 180ms var(--ease);
+    background-color var(--dur-2) var(--ease),
+    color var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease),
+    transform var(--dur-1) var(--ease-out);
+}
+
+/* Tactile press feedback. One shared gesture, not a different bounce per
+   button. */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:hover {
@@ -313,6 +353,12 @@ img {
 .input::placeholder,
 .textarea::placeholder {
   color: color-mix(in srgb, var(--ink) 42%, var(--paper));
+}
+
+.input:hover:not(:focus),
+.select:hover:not(:focus),
+.textarea:hover:not(:focus) {
+  border-color: var(--line-strong);
 }
 
 .input:focus,
@@ -438,6 +484,13 @@ img {
   transform: scale(1.015);
 }
 
+/* Product cards get a slightly stronger zoom and a focus equivalent, so the
+   hover state also exists for keyboard users. */
+.product-card:hover .image-shell img,
+.product-card:focus-visible .image-shell img {
+  transform: scale(1.03);
+}
+
 /* Subtle paper grain on dark, photographic bands only. */
 .grain {
   position: relative;
@@ -452,6 +505,119 @@ img {
   pointer-events: none;
   opacity: 0.045;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------- lightbox */
+
+.lightbox {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: white;
+}
+
+.lightbox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox::backdrop {
+  background: rgb(26 23 20 / 0.55);
+  backdrop-filter: blur(12px) saturate(0.85);
+}
+
+.lightbox-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: lightbox-in var(--dur-2) var(--ease-out);
+}
+
+.lightbox-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 999px;
+  background: rgb(26 23 20 / 0.5);
+  color: white;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease-out);
+}
+
+.lightbox-button:hover {
+  background: rgb(26 23 20 / 0.75);
+  border-color: rgb(255 255 255 / 0.6);
+}
+
+.lightbox-button:active {
+  transform: scale(0.96);
+}
+
+@keyframes lightbox-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-panel {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------- board */
+
+.board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15.5rem, 1fr);
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.board-col {
+  scroll-snap-align: start;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 0.6rem;
+}
+
+.board-card {
+  display: block;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0.7rem;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    transform var(--dur-2) var(--ease-out),
+    background-color var(--dur-1) var(--ease);
+}
+
+.board-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+
+.board-card:active {
+  transform: translateY(0);
 }
 
 /* --------------------------------------------------------------- admin */
@@ -613,6 +779,35 @@ img {
   }
 }
 
+/* ---------------------------------------------------------- skeletons */
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    100deg,
+    var(--surface) 20%,
+    var(--surface-strong) 40%,
+    var(--surface) 60%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.6s linear infinite;
+}
+
+@keyframes skeleton-sweep {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Reduced motion: hold a flat tint so the layout still reserves space. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    background: var(--surface-strong);
+    animation: none;
+  }
+}
+
 /* ------------------------------------------------------------ motion */
 
 .ticker {
@@ -653,6 +848,67 @@ img {
 
 .rise-in-late {
   animation: rise-in 0.85s var(--ease) 0.14s both;
+}
+
+/* Lists and product grids arrive as a wave, not all at once. */
+.stagger > * {
+  animation: rise-in var(--dur-3) var(--ease-out) both;
+}
+
+.stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.stagger > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.stagger > *:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.stagger > *:nth-child(6) {
+  animation-delay: 200ms;
+}
+
+.stagger > *:nth-child(7) {
+  animation-delay: 240ms;
+}
+
+.stagger > *:nth-child(n + 8) {
+  animation-delay: 280ms;
+}
+
+/* Route-level entrance so a new page settles in instead of snapping. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.page-enter {
+  animation: page-in var(--dur-2) var(--ease-out);
+}
+
+/* Dropdowns and drawers drop open on the same curve. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.panel-in {
+  animation: panel-in var(--dur-2) var(--ease-out);
+}
+
+/* Native disclosure widgets open with the same drop as custom panels. */
+details[open] > *:not(summary) {
+  animation: panel-in var(--dur-2) var(--ease-out);
 }
 
 /* A fabric panel unrolling from the top of the frame. */
