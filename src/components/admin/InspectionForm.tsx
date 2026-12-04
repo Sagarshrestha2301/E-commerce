@@ -63,7 +63,11 @@ export function InspectionForm({ returnId, items }: { returnId: string; items: I
           <div>
             <p className="text-sm">{item.productName}</p>
             <p className="text-[10px] text-[var(--muted)]">Returned {item.quantity}</p>
+            <label className="sr-only" htmlFor={`inspect-note-${item.id}`}>
+              Inspection note for {item.productName}
+            </label>
             <input
+              id={`inspect-note-${item.id}`}
               className="input mt-1"
               placeholder="Inspection note"
               value={values[item.id].adminNote}
@@ -76,8 +80,11 @@ export function InspectionForm({ returnId, items }: { returnId: string; items: I
             />
           </div>
           <div>
-            <label className="label">Result</label>
+            <label className="label" htmlFor={`inspect-result-${item.id}`}>
+              Result
+            </label>
             <select
+              id={`inspect-result-${item.id}`}
               className="select"
               value={values[item.id].inspectionResult}
               onChange={(event) =>
@@ -94,12 +101,16 @@ export function InspectionForm({ returnId, items }: { returnId: string; items: I
             </select>
           </div>
           <div>
-            <label className="label">Restock</label>
+            <label className="label" htmlFor={`inspect-restock-${item.id}`}>
+              Restock
+            </label>
             <input
+              id={`inspect-restock-${item.id}`}
               type="number"
               min="0"
               max={item.quantity}
               className="input"
+              aria-describedby={`inspect-restock-hint-${item.id}`}
               value={values[item.id].restockQuantity}
               onChange={(event) =>
                 setValues((current) => ({
@@ -108,10 +119,17 @@ export function InspectionForm({ returnId, items }: { returnId: string; items: I
                 }))
               }
             />
+            <p id={`inspect-restock-hint-${item.id}`} className="mt-1 text-[10px] text-[var(--muted)]">
+              Max {item.quantity}
+            </p>
           </div>
         </div>
       ))}
-      {error ? <p className="text-xs text-[var(--danger)]">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {error}
+        </p>
+      ) : null}
       <button type="submit" className="btn" disabled={busy}>
         {busy ? "Saving…" : "Complete inspection"}
       </button>

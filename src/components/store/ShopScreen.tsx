@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterDisclosure } from "@/components/store/FilterDisclosure";
 import { ProductCard } from "@/components/store/ProductCard";
 import { listCategories, listFilters, listProducts } from "@/server/services/catalog";
 
@@ -105,6 +106,7 @@ export async function ShopScreen({
 
       <div className="grid gap-10 lg:grid-cols-[230px_1fr]">
         <aside className="lg:sticky lg:top-28 lg:h-fit">
+          <FilterDisclosure activeCount={activeFilters.length}>
           <form method="get" className="border-t border-line pt-5 lg:border lg:p-5 lg:pt-5">
             {categorySlug ? <input type="hidden" name="category" value={categorySlug} /> : null}
             <div className="grid grid-cols-2 gap-x-4 gap-y-5 lg:block lg:space-y-5">
@@ -113,7 +115,7 @@ export async function ShopScreen({
               <div className="space-y-1 text-sm">
                 <Link
                   href="/shop"
-                  className={`block py-0.5 transition-colors hover:text-ink ${
+                  className={`flex min-h-11 items-center transition-colors hover:text-ink ${
                     categorySlug ? "text-[var(--muted)]" : "underline"
                   }`}
                 >
@@ -123,7 +125,7 @@ export async function ShopScreen({
                   <Link
                     key={item.id}
                     href={`/shop/${item.slug}`}
-                    className={`block py-0.5 transition-colors hover:text-ink ${
+                    className={`flex min-h-11 items-center transition-colors hover:text-ink ${
                       item.slug === categorySlug ? "underline" : "text-[var(--muted)]"
                     }`}
                   >
@@ -175,6 +177,7 @@ export async function ShopScreen({
                   name="minPrice"
                   type="number"
                   min="0"
+                  aria-label="Minimum price in NPR"
                   placeholder="Min"
                   defaultValue={value(searchParams, "minPrice") ?? ""}
                   className="input"
@@ -183,6 +186,7 @@ export async function ShopScreen({
                   name="maxPrice"
                   type="number"
                   min="0"
+                  aria-label="Maximum price in NPR"
                   placeholder="Max"
                   defaultValue={value(searchParams, "maxPrice") ?? ""}
                   className="input"
@@ -190,7 +194,7 @@ export async function ShopScreen({
               </div>
               <p className="mt-1 text-[10px] text-[var(--muted)]">Prices entered in rupees</p>
             </div>
-            <label className="col-span-2 flex items-center gap-2 text-sm lg:col-auto">
+            <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm lg:col-auto">
               <input
                 type="checkbox"
                 name="inStock"
@@ -199,7 +203,7 @@ export async function ShopScreen({
               />
               In stock only
             </label>
-            <label className="col-span-2 flex items-center gap-2 text-sm lg:col-auto">
+            <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm lg:col-auto">
               <input
                 type="checkbox"
                 name="sale"
@@ -211,11 +215,12 @@ export async function ShopScreen({
             </div>
             <button type="submit" className="btn mt-5 w-full">Apply filters</button>
             {activeFilters.length ? (
-              <Link href={categorySlug ? `/shop/${categorySlug}` : "/shop"} className="mt-3 block text-center text-[12px] underline decoration-[var(--line)] underline-offset-4">
+              <Link href={categorySlug ? `/shop/${categorySlug}` : "/shop"} className="mt-3 flex min-h-11 items-center justify-center text-center text-[12px] underline decoration-[var(--line)] underline-offset-4">
                 Clear filters
               </Link>
             ) : null}
           </form>
+          </FilterDisclosure>
         </aside>
 
         <div>

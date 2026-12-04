@@ -114,7 +114,7 @@ Every actionable item in this document is now annotated:
 -   `[left]` --- not started.
 
 Verification used: `npm run typecheck`, `npm run lint`, `npm test`,
-`npm run test:integration` (nine suites, 71 HTTP-level checks),
+`npm run test:integration` (ten suites, 78 HTTP-level checks),
 `npm run build`, `npm run security` and `scripts/smoke.mjs` against a
 migrated, seeded database. Launch gaps are tracked in
 `07-launch-readiness.md`.
@@ -134,11 +134,11 @@ deactivation endpoint and permission-matrix editor.
 | M1 database and backend | 32 | 0 | 2 |
 | M2 authentication | 28 | 0 | 0 |
 | M3 catalog | 22 | 3 | 3 |
-| M4 inventory and cart | 25 | 0 | 2 |
-| M5 checkout and orders | 30 | 3 | 1 |
+| M4 inventory and cart | 27 | 0 | 0 |
+| M5 checkout and orders | 31 | 2 | 1 |
 | M6 payments | 21 | 2 | 7 |
-| M7 fulfillment | 22 | 3 | 5 |
-| M8 returns and refunds | 24 | 3 | 2 |
+| M7 fulfillment | 23 | 4 | 3 |
+| M8 returns and refunds | 25 | 2 | 2 |
 | M9 customer account | 20 | 3 | 0 |
 | M10 reports and permissions | 13 | 8 | 7 |
 | M11 QA and launch | 29 | 11 | 34 |
@@ -151,9 +151,9 @@ remaining gaps by milestone:
     backup/restore drill are still open.
 -   **M3/M6** --- no object-storage upload flow; payments remain sandbox
     simulators with no eSewa/Khalti adapter or credentials.
--   **M7/M8** --- the Kanban board is read-only (actions stay on the
-    order page), no admin new-order notification, no return-to-sender
-    workflow, no automated refund retry, and no courier API integration.
+-   **M7/M8** --- no return-to-sender workflow, no automated refund retry,
+    and no courier API integration. The order board can now advance the
+    four early stages.
 -   **M10** --- no COD remittance reconciliation test with a real courier
     file, and no production error monitoring.
 -   **M11** --- no load/performance measurements, no backup restore drill,
@@ -389,7 +389,7 @@ Implement accurate variant-level inventory and guest shopping.
 
 -   [done] Available quantity equals on-hand minus reserved.
 -   [done] Reservation cannot exceed available stock.
--   [left] Two concurrent reservations cannot oversell.
+-   [done] Two concurrent reservations cannot oversell.
 -   [done] Duplicate reservation command does not reserve twice.
 -   [done] Expired reservation releases stock once.
 -   [done] Cancellation releases reservation once.
@@ -407,7 +407,7 @@ Implement accurate variant-level inventory and guest shopping.
 
 ### Exit criteria
 
--   [left] Concurrent stock tests pass against PostgreSQL.
+-   [done] Concurrent stock tests pass against PostgreSQL.
 -   [done] Guest can browse and add to cart without logging in.
 -   [done] Cart remains coherent after login/merge.
 
@@ -446,7 +446,7 @@ Create orders with reliable snapshots and stock reservations.
 -   [done] Same idempotency key with changed payload is rejected.
 -   [done] Address must belong to customer.
 -   [done] Unserviceable delivery zone is rejected.
--   [partial] Coupon limits and expiry are enforced under concurrency.
+-   [done] Coupon limits and expiry are enforced under concurrency.
 -   [done] COD confirmation and expiry cannot both win.
 -   [partial] Online unpaid expiry releases stock.
 -   [done] Customer cannot read another customer's order.
@@ -541,7 +541,7 @@ Allow staff to process, pack and hand orders to courier partners.
 -   [done] On handover, atomically consume reservation and reduce on-hand
     inventory, if this remains the approved policy.
 -   [left] Implement invoice and packing-slip PDF generation.
--   [left] Implement admin new-order notification.
+-   [done] Implement admin new-order notification.
 
 ### Tests
 
@@ -554,7 +554,9 @@ Allow staff to process, pack and hand orders to courier partners.
 -   [done] Failed delivery is distinct from customer return.
 -   [partial] Return-to-sender is tracked separately.
 -   [left] PDF uses immutable order snapshot.
--   [left] Kanban action cannot bypass backend transition validation.
+-   [partial] Kanban action cannot bypass backend transition validation. The board
+    now posts to the same order-action endpoints (and is hidden without
+    `orders.manage`), so validation is shared; there is no browser test.
 
 ### Deliverables
 
@@ -601,7 +603,7 @@ Support customer requests and staff processing for post-delivery issues.
 -   [done] Inspection result controls stock disposition.
 -   [done] Partial and full refunds are supported.
 -   [done] Refund total cannot exceed captured amount.
--   [partial] Concurrent refund requests cannot over-refund.
+-   [done] Concurrent refund requests cannot over-refund.
 -   [done] Duplicate refund command is idempotent.
 -   [done] Failed refund does not display as completed.
 -   [done] COD refund requires bank-transfer reference/confirmation.
@@ -1200,8 +1202,15 @@ coverage exists for authentication, catalog, cart, inventory, checkout,
 orders, payments, fulfillment, returns, refunds, account features, staff
 permissions and reporting.
 
+The 2026-12-04 pass added ten concurrency checks against PostgreSQL
+(`tests/integration/concurrency.test.ts`): last-unit checkout races, a
+coupon total-usage limit hit by two simultaneous checkouts, and two full
+refund requests on one captured payment. All three invariants already held;
+the suite now proves it. The same pass made the order board writable for the
+four early stages and finished the responsive admin dashboard pass.
+
 Remaining work is the `[partial]` and `[left]` list: real eSewa/Khalti and
-courier adapters (with credentials), object storage, a writable Kanban
-workflow and return-to-sender flow, backup/restore and load drills, a mobile
-visual review, and the business/legal/tax gates. Launch readiness
+courier adapters (with credentials), object storage, return-to-sender and
+refund retry flows, backup/restore and load drills, a mobile visual review,
+and the business/legal/tax gates. Launch readiness
 detail lives in `07-launch-readiness.md`.

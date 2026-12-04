@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
+import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { dashboardSummary } from "@/server/services/admin";
 import { SalesTrendChart } from "@/components/admin/SalesTrendChart";
 import { formatPaisa } from "@/lib/money";
@@ -19,7 +20,7 @@ export default async function AdminDashboardPage({
 }) {
   const auth = await requireAdminPage("dashboard.read");
   const { denied } = await searchParams;
-  const summary = await dashboardSummary();
+  const summary = await dashboardSummary(auth.userId);
 
   const needsAction =
     summary.pendingOrders +
@@ -92,7 +93,7 @@ export default async function AdminDashboardPage({
           <p className="eyebrow">Overview</p>
           <h1 className="mt-3 text-[clamp(2.1rem,3.4vw,2.9rem)]">Dashboard</h1>
         </div>
-        <div className="text-right">
+        <div className="text-left sm:text-right">
           <p className="text-[12px] text-[var(--muted)]">
             Kathmandu ·{" "}
             {new Date().toLocaleDateString("en-GB", {
@@ -116,6 +117,59 @@ export default async function AdminDashboardPage({
         </p>
       ) : null}
 
+      {summary.newOrderAlerts.length ? (
+        <section
+          aria-labelledby="new-orders-heading"
+          className="mt-6 border border-[var(--accent)]/60 bg-[var(--surface)] px-4 py-3"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="new-orders-heading" className="text-[13px]">
+              New orders since your last check
+              <span className="badge ml-2">{summary.unreadNewOrders}</span>
+            </h2>
+            <AdminActionButton
+              endpoint="/api/v1/notifications/read-all"
+              label="Mark all read"
+              variant="ghost"
+            />
+          </div>
+          <ul className="mt-1 divide-y divide-line text-[12.5px]">
+            {summary.newOrderAlerts.map((alert) => {
+              const data = alert.data;
+              const orderId =
+                data && typeof data === "object" && "orderId" in data
+                  ? String((data as { orderId: unknown }).orderId)
+                  : null;
+              return (
+                <li
+                  key={alert.id}
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2"
+                >
+                  <Link
+                    href={orderId ? `/admin/orders/${orderId}` : "/admin/orders"}
+                    className="link-underline min-w-0"
+                  >
+                    {alert.title}
+                  </Link>
+                  <span className="text-[11px] text-[var(--muted)]">
+                    {alert.body} ·{" "}
+                    {new Date(alert.createdAt).toLocaleString("en-NP", {
+                      dateStyle: "medium",
+                      timeStyle: "short"
+                    })}
+                  </span>
+                  <AdminActionButton
+                    endpoint={`/api/v1/notifications/${alert.id}/read`}
+                    label="Mark read"
+                    variant="ghost"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <section aria-labelledby="figures-heading" className="mt-8">
         <h2 id="figures-heading" className="sr-only">
           Key figures
@@ -135,10 +189,72 @@ export default async function AdminDashboardPage({
         </dl>
       </section>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-        <SalesTrendChart series={summary.salesTrend} />
+      <div className="mt-12 grid gap-y-12 lg:grid-cols-[1.6fr_1fr] lg:gap-x-10">
+        <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-12">
+          <div className="min-w-0 max-lg:order-1">
+            <SalesTrendChart series={summary.salesTrend} />
+          </div>
 
-        <section aria-labelledby="attention-heading">
+          <section
+            aria-labelledby="recent-orders-heading"
+            className="min-w-0 max-lg:order-3"
+          >
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+              <h2 id="recent-orders-heading" className="text-xl">
+                Recent orders
+              </h2>
+              <Link href="/admin/orders" className="link-underline text-[12px]">
+                All orders
+              </Link>
+            </div>
+            <div className="mt-1 overflow-x-auto">
+              <table className="table table-compact">
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th className="hidden sm:table-cell">Customer</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {summary.recentOrders.map((order) => (
+                    <tr key={order.id}>
+                      <td className="whitespace-nowrap">
+                        <Link
+                          href={`/admin/orders/${order.publicId}`}
+                          className="link-underline"
+                        >
+                          {order.orderNumber}
+                        </Link>
+                      </td>
+                      <td className="hidden whitespace-nowrap sm:table-cell">
+                        {order.user.displayName ?? order.user.phone}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        {formatPaisa(order.grandTotalPaisa)}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <span className="badge">{order.status.replace(/_/g, " ")}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!summary.recentOrders.length ? (
+                <p className="border-b border-line py-8 text-center text-[13px] text-[var(--muted)]">
+                  No orders yet.
+                </p>
+              ) : null}
+            </div>
+          </section>
+        </div>
+
+        <div className="min-w-0 max-lg:contents lg:flex lg:flex-col lg:gap-12">
+        <section
+          aria-labelledby="attention-heading"
+          className="min-w-0 max-lg:order-2"
+        >
           <div className="flex items-baseline justify-between gap-3 border-t border-[var(--line-strong)] pt-4">
             <h2 id="attention-heading" className="text-xl">
               Needs attention
@@ -220,57 +336,15 @@ export default async function AdminDashboardPage({
             </div>
           ) : null}
         </section>
-      </div>
 
-      <div className="mt-12 grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-        <section>
+        <section
+          aria-labelledby="top-products-heading"
+          className="min-w-0 max-lg:order-4"
+        >
           <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
-            <h2 className="text-xl">Recent orders</h2>
-            <Link href="/admin/orders" className="link-underline text-[12px]">
-              All orders
-            </Link>
-          </div>
-          <div className="mt-1 overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.recentOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td>
-                      <Link
-                        href={`/admin/orders/${order.publicId}`}
-                        className="link-underline"
-                      >
-                        {order.orderNumber}
-                      </Link>
-                    </td>
-                    <td>{order.user.displayName ?? order.user.phone}</td>
-                    <td>{formatPaisa(order.grandTotalPaisa)}</td>
-                    <td>
-                      <span className="badge">{order.status.replace(/_/g, " ")}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!summary.recentOrders.length ? (
-              <p className="border-b border-line py-8 text-center text-[13px] text-[var(--muted)]">
-                No orders yet.
-              </p>
-            ) : null}
-          </div>
-        </section>
-
-        <section>
-          <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
-            <h2 className="text-xl">Top products</h2>
+            <h2 id="top-products-heading" className="text-xl">
+              Top products
+            </h2>
             <Link href="/admin/reports" className="link-underline text-[12px]">
               Reports
             </Link>
@@ -296,6 +370,7 @@ export default async function AdminDashboardPage({
             .
           </p>
         </section>
+        </div>
       </div>
 
       <p className="mt-10 text-[10px] text-[var(--muted)]">

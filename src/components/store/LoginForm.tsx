@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client";
 
 export function LoginForm({ next }: { next: string }) {
@@ -13,6 +13,11 @@ export function LoginForm({ next }: { next: string }) {
   const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (step === "code") codeInput.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -92,6 +97,7 @@ export function LoginForm({ next }: { next: string }) {
           <div>
             <label className="label" htmlFor="code">Verification code</label>
             <input
+              ref={codeInput}
               id="code"
               className="input text-center text-lg tracking-[0.4em]"
               inputMode="numeric"
@@ -120,13 +126,17 @@ export function LoginForm({ next }: { next: string }) {
             {busy ? "Verifying…" : "Verify and continue"}
           </button>
           <div className="flex items-center justify-between text-[11px]">
-            <button type="button" onClick={() => setStep("phone")} className="underline">
+            <button
+              type="button"
+              onClick={() => setStep("phone")}
+              className="inline-flex min-h-11 items-center underline"
+            >
               Change number
             </button>
             <button
               type="button"
               onClick={() => request()}
-              className="underline"
+              className="inline-flex min-h-11 items-center underline"
               disabled={seconds > 0 || busy}
             >
               Resend code

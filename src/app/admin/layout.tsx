@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { SignOutButton } from "@/components/admin/SignOutButton";
 import { getAuth } from "@/lib/auth";
+import { countUnreadNewOrderAlerts } from "@/server/services/engagement";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const auth = await getAuth();
   if (!auth) redirect("/login?next=/admin");
   if (!auth.isStaff) redirect("/account");
+  const newOrderCount = auth.permissions.includes("orders.read")
+    ? await countUnreadNewOrderAlerts(auth.userId)
+    : 0;
 
   return (
     <div className="admin-shell flex min-h-screen flex-col lg:flex-row">
@@ -34,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <div className="mt-2.5 flex items-center gap-3">
             <Link
               href="/"
-              className="text-[11px] text-ink/55 transition-colors hover:text-ink"
+              className="inline-flex min-h-11 items-center text-[11px] text-ink/70 transition-colors hover:text-ink"
             >
               View store
             </Link>
@@ -43,7 +47,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         <div className="mt-4">
-          <AdminNav permissions={auth.permissions} />
+          <AdminNav permissions={auth.permissions} newOrderCount={newOrderCount} />
         </div>
       </aside>
       <div className="min-w-0 flex-1">

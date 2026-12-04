@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
+import { AdminActionButton } from "@/components/admin/AdminActionButton";
 import { listOrdersForAdmin } from "@/server/services/orders";
 import { formatPaisa } from "@/lib/money";
 import clsx from "clsx";
@@ -29,6 +30,15 @@ const boardColumns = [
   { key: "closed", label: "Closed", statuses: ["cancelled", "returned"] }
 ];
 
+// The board can advance the four early stages without leaving the page. Later
+// steps (courier handover, delivery) need details, so they stay on the order.
+const nextAction: Record<string, { action: string; label: string }> = {
+  pending: { action: "confirm", label: "Confirm order" },
+  confirmed: { action: "start-processing", label: "Start processing" },
+  processing: { action: "mark-packed", label: "Mark packed" },
+  packed: { action: "ready-for-dispatch", label: "Ready for dispatch" }
+};
+
 type AdminOrder = Awaited<ReturnType<typeof listOrdersForAdmin>>["orders"][number];
 
 function query(params: Record<string, string | undefined>) {
@@ -46,41 +56,49 @@ function ageInDays(placedAt: string) {
   return days === 1 ? "1 day old" : `${days} days old`;
 }
 
-function OrderCard({ order }: { order: AdminOrder }) {
+function OrderCard({ order, canManage }: { order: AdminOrder; canManage: boolean }) {
   const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const step = nextAction[order.status];
   return (
-    <Link
-      href={`/admin/orders/${order.id}`}
-      className="board-card"
-      aria-label={`Open order ${order.orderNumber}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[12px] underline decoration-line underline-offset-2">
-          {order.orderNumber}
-        </span>
-        <span className="text-[11px] tabular-nums text-[var(--muted)]">
-          {order.totals.grandTotal}
-        </span>
-      </div>
-      <p className="mt-1.5 truncate text-[10.5px] text-[var(--muted)]">
-        {order.customer?.displayName ?? order.customer?.phone ?? "Customer"}
-      </p>
-      <div className="mt-2 flex items-center justify-between gap-2 text-[9.5px] uppercase tracking-[0.08em] text-[var(--muted)]">
-        <span>
-          {units} {units === 1 ? "item" : "items"}
-        </span>
-        <span>{ageInDays(order.placedAt)}</span>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1">
-        <span className={clsx("badge", order.payment?.status === "paid" && "badge-success")}>
-          {order.payment?.method ?? "—"} · {order.payment?.status ?? "none"}
-        </span>
-        {boardColumns.find((column) => column.statuses.includes(order.status))?.statuses.length ===
-        1 ? null : (
-          <span className="badge">{order.status.replace(/_/g, " ")}</span>
-        )}
-      </div>
-    </Link>
+    <div className="board-card">
+      <Link href={`/admin/orders/${order.id}`} className="block">
+        <div className="flex items-start justify-between gap-2">
+          <span className="text-[12px] underline decoration-line underline-offset-2">
+            {order.orderNumber}
+          </span>
+          <span className="text-[11px] tabular-nums text-[var(--muted)]">
+            {order.totals.grandTotal}
+          </span>
+        </div>
+        <p className="mt-1.5 truncate text-[10.5px] text-[var(--muted)]">
+          {order.customer?.displayName ?? order.customer?.phone ?? "Customer"}
+        </p>
+        <div className="mt-2 flex items-center justify-between gap-2 text-[9.5px] uppercase tracking-[0.08em] text-[var(--muted)]">
+          <span>
+            {units} {units === 1 ? "item" : "items"}
+          </span>
+          <span>{ageInDays(order.placedAt)}</span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span className={clsx("badge", order.payment?.status === "paid" && "badge-success")}>
+            {order.payment?.method ?? "—"} · {order.payment?.status ?? "none"}
+          </span>
+          {boardColumns.find((column) => column.statuses.includes(order.status))?.statuses.length ===
+          1 ? null : (
+            <span className="badge">{order.status.replace(/_/g, " ")}</span>
+          )}
+        </div>
+      </Link>
+      {canManage && step ? (
+        <div className="mt-2 border-t border-line pt-2">
+          <AdminActionButton
+            endpoint={`/api/v1/admin/orders/${order.id}/${step.action}`}
+            label={step.label}
+            ariaLabel={`${step.label} for ${order.orderNumber}`}
+          />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -89,7 +107,8 @@ export default async function AdminOrdersPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string; view?: string }>;
 }) {
-  await requireAdminPage("orders.read");
+  const auth = await requireAdminPage("orders.read");
+  const canManage = auth.permissions.includes("orders.manage");
   const { status, q, view } = await searchParams;
   const board = view === "board";
   const { orders, total } = await listOrdersForAdmin({ status, q }, 1, 200);
@@ -107,7 +126,12 @@ export default async function AdminOrdersPage({
         </div>
         <form method="get" className="flex flex-wrap gap-2">
           {board ? <input type="hidden" name="view" value="board" /> : null}
-          <select name="status" defaultValue={status ?? ""} className="select !w-auto">
+          <select
+            name="status"
+            defaultValue={status ?? ""}
+            className="select !w-auto"
+            aria-label="Filter by order status"
+          >
             <option value="">All statuses</option>
             {statuses.map((value) => (
               <option key={value} value={value}>
@@ -129,30 +153,22 @@ export default async function AdminOrdersPage({
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3 border-b border-[var(--line)] pb-2">
-        <div className="flex gap-1" role="tablist" aria-label="Orders view">
+        <nav aria-label="Orders view" className="flex gap-1">
           <Link
             href={`/admin/orders${query({ status, q })}`}
-            role="tab"
-            aria-selected={!board}
-            className={clsx(
-              "btn !min-h-8 !px-3 !py-1.5 !text-[10px]",
-              board ? "btn-ghost" : "btn-outline"
-            )}
+            aria-current={!board ? "page" : undefined}
+            className={clsx("btn", board ? "btn-ghost" : "btn-outline")}
           >
             Table
           </Link>
           <Link
             href={`/admin/orders${query({ status, q, view: "board" })}`}
-            role="tab"
-            aria-selected={board}
-            className={clsx(
-              "btn !min-h-8 !px-3 !py-1.5 !text-[10px]",
-              board ? "btn-outline" : "btn-ghost"
-            )}
+            aria-current={board ? "page" : undefined}
+            className={clsx("btn", board ? "btn-outline" : "btn-ghost")}
           >
             Board
           </Link>
-        </div>
+        </nav>
         {board ? (
           <p className="text-[10px] text-[var(--muted)]">
             Swipe sideways to see every stage.
@@ -161,29 +177,34 @@ export default async function AdminOrdersPage({
       </div>
 
       {board ? (
-        <div className="board mt-4" aria-label="Orders by stage">
-          {boardColumns.map((column) => {
-            const columnOrders = orders.filter((order) => column.statuses.includes(order.status));
-            return (
-              <section key={column.key} className="board-col" aria-label={column.label}>
-                <header className="flex items-center justify-between gap-2 px-1 pb-2">
-                  <h2 className="text-[10px] uppercase tracking-[0.14em]">{column.label}</h2>
-                  <span className="badge">{columnOrders.length}</span>
-                </header>
-                <div className="space-y-2">
-                  {columnOrders.map((order) => (
-                    <OrderCard key={order.id} order={order} />
-                  ))}
-                  {!columnOrders.length ? (
-                    <p className="px-1 py-6 text-center text-[10px] text-[var(--muted)]">
-                      Nothing here.
-                    </p>
-                  ) : null}
-                </div>
-              </section>
-            );
-          })}
-        </div>
+        <section aria-labelledby="orders-board-heading" className="mt-4">
+          <h2 id="orders-board-heading" className="sr-only">
+            Orders by stage
+          </h2>
+          <div className="board">
+            {boardColumns.map((column) => {
+              const columnOrders = orders.filter((order) => column.statuses.includes(order.status));
+              return (
+                <section key={column.key} className="board-col" aria-label={column.label}>
+                  <header className="flex items-center justify-between gap-2 px-1 pb-2">
+                    <h3 className="text-[10px] uppercase tracking-[0.14em]">{column.label}</h3>
+                    <span className="badge">{columnOrders.length}</span>
+                  </header>
+                  <div className="space-y-2">
+                    {columnOrders.map((order) => (
+                      <OrderCard key={order.id} order={order} canManage={canManage} />
+                    ))}
+                    {!columnOrders.length ? (
+                      <p className="px-1 py-6 text-center text-[10px] text-[var(--muted)]">
+                        No orders at this stage.
+                      </p>
+                    ) : null}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </section>
       ) : (
         <div className="mt-6 overflow-x-auto card">
           <table className="table">
@@ -235,8 +256,9 @@ export default async function AdminOrdersPage({
       )}
 
       <p className="mt-3 text-[10px] text-[var(--muted)]">
-        Showing up to 200 orders. The board is a read-only view; every workflow action lives on
-        the order page and is validated by the backend state machine.
+        Showing up to 200 orders. The board advances the early stages; courier, delivery and
+        cancellation actions stay on the order page. Every action is validated by the backend
+        state machine.
       </p>
     </div>
   );

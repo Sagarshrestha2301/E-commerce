@@ -6,6 +6,7 @@ import { orderNumber } from "@/lib/ids";
 import { getSetting } from "@/lib/settings";
 import { withIdempotency } from "@/lib/idempotency";
 import { cartDto } from "@/server/services/cart";
+import { notifyStaffOfNewOrder } from "@/server/services/orders";
 
 type CheckoutInput = {
   addressId?: string | null;
@@ -409,6 +410,12 @@ export async function placeOrder(
                   : "Your order is awaiting payment.",
               data: { orderId: order.publicId }
             }
+          });
+          await notifyStaffOfNewOrder(tx, {
+            publicId: order.publicId,
+            orderNumber: order.orderNumber,
+            grandTotalPaisa: totals.grandTotalPaisa,
+            paymentMethod: input.paymentMethod
           });
 
           return {

@@ -416,6 +416,41 @@ async function transition(
   });
 }
 
+/**
+ * Staff who can act on orders get their own unread copy, so the dashboard can
+ * show what arrived since each person last looked without a shared read flag.
+ */
+export async function notifyStaffOfNewOrder(
+  tx: Prisma.TransactionClient,
+  order: {
+    publicId: string;
+    orderNumber: string;
+    grandTotalPaisa: number;
+    paymentMethod: string;
+  }
+) {
+  const staff = await tx.$queryRaw<{ id: bigint }[]>`
+    SELECT DISTINCT u.id
+      FROM users u
+      JOIN user_roles ur ON ur.user_id = u.id
+      JOIN role_permissions rp ON rp.role_id = ur.role_id
+      JOIN permissions p ON p.id = rp.permission_id
+     WHERE p.code = 'orders.read' AND u.is_active = true
+  `;
+  if (staff.length === 0) return;
+  await tx.notification.createMany({
+    data: staff.map((member) => ({
+      userId: member.id,
+      type: "order.new",
+      title: `New order ${order.orderNumber}`,
+      body: `${order.paymentMethod === "cod" ? "Cash on delivery" : "Online payment"} · ${formatPaisa(
+        order.grandTotalPaisa
+      )}`,
+      data: { orderId: order.publicId }
+    }))
+  });
+}
+
 export async function confirmOrderAsStaff(
   adminId: bigint,
   publicId: string

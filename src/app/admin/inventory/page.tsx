@@ -26,20 +26,44 @@ export default async function AdminInventoryPage({
             Available = on hand − reserved. Adjustments create an immutable stock movement.
           </p>
         </div>
-        <form method="get" className="flex gap-2">
-          <input name="q" defaultValue={q ?? ""} placeholder="SKU or product" className="input !w-44" />
-          <label className="flex items-center gap-2 text-xs">
-            <input type="checkbox" name="lowStock" value="true" defaultChecked={lowStock === "true"} />
-            Low stock
+        <form method="get" className="flex flex-wrap items-center gap-2">
+          <input
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder="SKU or product"
+            aria-label="Search inventory by SKU or product"
+            className="input !w-44"
+          />
+          <label className="flex min-h-11 items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              name="lowStock"
+              value="true"
+              defaultChecked={lowStock === "true"}
+            />
+            Low stock only
           </label>
-          <button type="submit" className="btn btn-outline">Filter</button>
+          <button type="submit" className="btn btn-outline">
+            Filter
+          </button>
         </form>
       </div>
 
       <div className="mt-6 overflow-x-auto card">
         <table className="table">
+          <caption className="sr-only">
+            Stock levels by variant. Available is on hand minus reserved.
+          </caption>
           <thead>
-            <tr><th>Product</th><th>SKU</th><th>Options</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Adjust</th></tr>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">SKU</th>
+              <th scope="col">Options</th>
+              <th scope="col">On hand</th>
+              <th scope="col">Reserved</th>
+              <th scope="col">Available</th>
+              <th scope="col">Adjust</th>
+            </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
@@ -54,6 +78,7 @@ export default async function AdminInventoryPage({
                   <AdminActionButton
                     endpoint={`/api/v1/admin/inventory/${row.variantId}/adjustments`}
                     label="Adjust"
+                    ariaLabel={`Adjust stock for ${row.productName}, SKU ${row.sku}`}
                     idempotent
                     fields={[
                       { name: "quantityDelta", label: "Quantity change (+/−)", type: "number", required: true },

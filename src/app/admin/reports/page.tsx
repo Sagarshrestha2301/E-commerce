@@ -36,10 +36,13 @@ export default async function AdminReportsPage() {
         Last 30 days. Gross order value is not recognised revenue; refunds are shown separately.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">Export CSV</span>
+        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          Export CSV
+        </span>
         {exports.map((entry) => (
-          <a key={entry.label} href={entry.href} className="btn btn-outline !min-h-8 !px-3 !py-1.5 !text-[10px]">
+          <a key={entry.label} href={entry.href} className="btn btn-outline">
             {entry.label}
+            <span className="sr-only"> (downloads a CSV file)</span>
           </a>
         ))}
       </div>
@@ -53,8 +56,8 @@ export default async function AdminReportsPage() {
           ["Net after refunds", formatPaisa(sales.netPaisa)]
         ].map(([label, value]) => (
           <div key={label} className="card p-4">
-            <p className="text-[9px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</p>
-            <p className="mt-2 text-lg">{value}</p>
+            <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</p>
+            <p className="mt-2 text-lg tabular-nums">{value}</p>
           </div>
         ))}
       </div>
@@ -110,9 +113,9 @@ export default async function AdminReportsPage() {
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- file download, not a page */}
           <a
             href="/api/v1/admin/reports/courier-expenses?format=csv"
-            className="text-[10px] underline decoration-line underline-offset-4"
+            className="inline-flex min-h-11 items-center text-[10px] underline decoration-line underline-offset-4"
           >
-            Export CSV
+            Export CSV<span className="sr-only"> (downloads a CSV file)</span>
           </a>
         </div>
         <table className="table mt-2">

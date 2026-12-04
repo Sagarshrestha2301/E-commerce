@@ -73,7 +73,11 @@ export function CartClient() {
   }
 
   if (loading) {
-    return <div className="py-24 text-center text-sm text-[var(--muted)]">Loading your bag…</div>;
+    return (
+      <div role="status" className="py-24 text-center text-sm text-[var(--muted)]">
+        Loading your bag…
+      </div>
+    );
   }
 
   if (!cart || cart.items.length === 0) {
@@ -81,7 +85,7 @@ export function CartClient() {
       <div className="border border-dashed border-[var(--line)] px-6 py-20 text-center">
         <p className="text-2xl">Your bag is empty.</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
-          Pieces you add will be held here while you browse.
+          Pieces you add stay here until you check out.
         </p>
         <Link href="/shop" className="btn mt-7">Explore the collection</Link>
       </div>
@@ -92,7 +96,7 @@ export function CartClient() {
     <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
       <div>
         {error ? (
-          <p className="mb-4 border border-[var(--danger)] px-3 py-2 text-xs text-[var(--danger)]">
+          <p role="alert" className="mb-4 border border-[var(--danger)] px-3 py-2 text-xs text-[var(--danger)]">
             {error}
           </p>
         ) : null}
@@ -131,8 +135,8 @@ export function CartClient() {
                   <div className="flex items-center border border-[var(--line)] bg-[var(--card)]">
                     <button
                       type="button"
-                      aria-label="Decrease quantity"
-                      className="px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
+                      aria-label={`Decrease quantity of ${item.productName}`}
+                      className="min-h-11 min-w-11 px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
                       onClick={() => update(item, Math.max(0, item.quantity - 1))}
                     >
                       −
@@ -140,8 +144,8 @@ export function CartClient() {
                     <span className="w-7 text-center text-xs">{item.quantity}</span>
                     <button
                       type="button"
-                      aria-label="Increase quantity"
-                      className="px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
+                      aria-label={`Increase quantity of ${item.productName}`}
+                      className="min-h-11 min-w-11 px-2.5 py-1 transition-colors hover:bg-[var(--surface-strong)]"
                       disabled={item.quantity >= Math.min(20, item.availableQuantity)}
                       onClick={() => update(item, item.quantity + 1)}
                     >
@@ -150,7 +154,7 @@ export function CartClient() {
                   </div>
                   <button
                     type="button"
-                    className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] underline transition-colors hover:text-[var(--danger)]"
+                    className="min-h-11 px-2 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] underline transition-colors hover:text-[var(--danger)]"
                     onClick={() => remove(item)}
                   >
                     Remove
@@ -160,7 +164,10 @@ export function CartClient() {
             </div>
           ))}
         </div>
-        <Link href="/shop" className="mt-6 inline-block text-[11px] uppercase tracking-[0.14em] underline">
+        <Link
+          href="/shop"
+          className="mt-4 inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.14em] underline"
+        >
           Continue shopping
         </Link>
       </div>
@@ -169,7 +176,9 @@ export function CartClient() {
         <h2 className="text-xl">Order summary</h2>
         <dl className="mt-5 space-y-2 text-sm">
           <div className="flex justify-between">
-            <dt className="text-[var(--muted)]">Subtotal ({cart.itemCount} items)</dt>
+            <dt className="text-[var(--muted)]">
+              Subtotal ({cart.itemCount} {cart.itemCount === 1 ? "item" : "items"})
+            </dt>
             <dd>{cart.subtotal.formatted}</dd>
           </div>
           <div className="flex justify-between">

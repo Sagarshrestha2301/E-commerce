@@ -1,10 +1,12 @@
 # What you need to do yourself
 
-Everything the code can do for you is already built and tested. This file is
-the list of things **only you can do**: create accounts, pay for services,
-make business/legal decisions, and check the real thing on a phone.
+Everything the code can do for you is built and tested. This file is the list of
+things **only you can do**: create accounts, pay for services, make
+business/legal decisions, and check the real thing on a phone.
 
-Companion docs: `docs/07-launch-readiness.md` (status), `docs/05-development-roadmap-and-testing.md` (annotated roadmap).
+Companion docs: [`docs/07-launch-readiness.md`](docs/07-launch-readiness.md)
+(status), [`docs/05-development-roadmap-and-testing.md`](docs/05-development-roadmap-and-testing.md)
+(annotated roadmap), [`README.md`](README.md) (how the app is put together).
 
 ---
 
@@ -25,9 +27,8 @@ npm run dev
 - [ ] Run the automated gates once so you know your machine is healthy:
 
 ```bash
-npm run check              # lint + typecheck + unit tests
-npm test                   # 13 unit tests
-npm run test:integration   # needs `npm run dev` running + OTP_DEV_MODE=true
+npm run check              # lint + typecheck + 14 unit tests
+npm run test:integration   # 10 suites, 78 checks; needs the dev server + OTP_DEV_MODE=true
 npm run build
 npm run security
 node scripts/smoke.mjs http://localhost:3000
@@ -49,10 +50,11 @@ These are decisions, not code. Nothing below is connected yet.
 | --- | --- | --- |
 | Hosting | Vercel, a VPS, or a Node host that supports Next.js 16 | Deployment target |
 | Production database | Managed PostgreSQL (Neon, Supabase, RDS, etc.) with daily backups | `DATABASE_URL` |
-| SMS gateway | A Nepali SMS provider with a sender ID | `SMS_API_URL`, `SMS_API_KEY` |
+| SMS gateway | A Nepali SMS provider with an approved sender ID | `SMS_API_URL`, `SMS_API_KEY` |
 | Payments | eSewa and/or Khalti merchant accounts (sandbox first) | `PAYMENT_WEBHOOK_SECRET`; real adapter still needs building |
 | Courier | Pathao merchant account and/or Nepal Can Move | Booking refs are manual today; API still needs building |
-| Image storage | S3-compatible bucket or Cloudinary (currently images are URL/metadata only) | New upload flow + env vars |
+| Image storage | S3-compatible bucket or Cloudinary (images are URL/metadata only today) | New upload flow + env vars |
+| Shared rate limiting | Upstash Redis (only needed once you run more than one instance) | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` |
 | Error monitoring | Sentry or similar (logs are structured JSON, but nothing ships them anywhere yet) | DSN + integration |
 
 - [ ] Pick one option in each row and write the choice down.
@@ -86,6 +88,8 @@ JOB_RUNNER_SECRET=<random 64 hex chars>
 SMS_API_URL=<provider endpoint>
 SMS_API_KEY=<provider key>
 LOG_LEVEL=info
+UPSTASH_REDIS_REST_URL=<optional, for shared rate limits>
+UPSTASH_REDIS_REST_TOKEN=<optional, for shared rate limits>
 ```
 
 - [ ] Deploy, then confirm `https://your-domain.com/api/health` returns
@@ -173,6 +177,10 @@ Until this is done, keep online payments off or clearly labelled as a demo.
       in `/admin` so collected cash is not confused with money received.
 - [ ] Do one real test parcel end to end, including a failed delivery attempt.
 
+Staff accounts with `orders.read` already receive an unread alert for each new
+order: a count on the admin navigation and a list on the dashboard. Agree who
+watches it and how quickly an order must be acted on.
+
 ---
 
 ## 7. Images and product content
@@ -184,8 +192,10 @@ Until this is done, keep online payments off or clearly labelled as a demo.
 - [ ] Enter the real catalogue: names, descriptions, fabric/fit/care, sizes,
       colours, SKUs, prices, stock and at least one image per product.
 - [ ] Check a product on a phone: size selector, add to cart, checkout.
-- [ ] Confirm every policy page (`/policies/shipping`, `/policies/returns-exchanges`,
-      `/policies/privacy`, `/policies/terms`) matches how you actually operate.
+- [ ] Confirm every policy page (`/policies/shipping`,
+      `/policies/returns-exchanges`, `/policies/privacy`, `/policies/terms`)
+      matches how you actually operate. They currently say "last updated
+      4 December 2026" and are marked as drafts in `docs/07`.
 
 ---
 
@@ -208,6 +218,9 @@ Until this is done, keep online payments off or clearly labelled as a demo.
 
 ## 9. Legal, tax and business (external professionals)
 
+The storefront policy pages state current practice, not approved legal text.
+Keep the site private or clearly marked as a demo until these are done.
+
 - [ ] Register the business and confirm PAN/VAT applicability.
 - [ ] Confirm e-commerce portal/listing obligations in Nepal.
 - [ ] Have an accountant approve tax-inclusive pricing and the invoice fields
@@ -219,40 +232,67 @@ Until this is done, keep online payments off or clearly labelled as a demo.
       default 3 days) does not undercut statutory remedies.
 - [ ] Confirm the refund method and timeline for COD orders (bank transfer with
       a recorded reference is enforced in code).
-- [ ] Publish a real support phone/email and escalation path.
+- [ ] Publish a real support phone/email and escalation path, and put the
+      registered business name, PAN/VAT and address on the terms page.
 
 ---
 
-## 10. Manual QA before launch (things tests cannot judge)
+## 10. Accessibility and devices (checked by a person, not a test)
+
+The storefront and admin were rewritten for keyboard and screen-reader use, 44 px
+targets and AA contrast, but that was verified in code and rendered HTML only.
+A human has to confirm it on real hardware.
+
+- [ ] Tab through the storefront: header, shop filters, product size selector,
+      add to bag, cart, checkout, login. Focus should always be visible.
+- [ ] Do the same through admin: orders board, order detail, product form,
+      settings. Every control should announce a useful name.
+- [ ] Use a screen reader on one phone (VoiceOver or TalkBack): browse → product
+      → add to bag → checkout. Confirm form errors and "added to bag" messages
+      are announced.
+- [ ] Check 200% browser zoom and large-text settings: nothing should overlap
+      or be cut off.
+- [ ] Check the palette on a real phone outdoors; the `--muted` grey is the
+      first thing to fail in sunlight.
+- [ ] Turn on "reduce motion" and confirm the page still works without the
+      entrance animations.
+
+---
+
+## 11. Manual QA before launch (things tests cannot judge)
 
 - [ ] Walk the full customer journey on a real phone, on mobile data:
       browse → product → cart → login → address → COD checkout → confirm COD.
 - [ ] Do the same journey as staff on desktop: order → dispatch → handover →
       delivered → COD settlement.
 - [ ] Request a return and an exchange; confirm the customer sees a clear status.
-- [ ] Check empty states (empty cart, no orders, no notifications), error pages,
-      and slow-network loading.
-- [ ] Check keyboard navigation and focus on the product and checkout pages.
+- [ ] Check empty states (empty cart, no orders, no notifications, empty
+      wishlist), error pages, and slow-network loading.
+- [ ] Review every page at 360 px and on a laptop. No visual review of the
+      current build has been recorded yet, so spacing and typography are still
+      unconfirmed.
 - [ ] Review the admin order list on a laptop screen with realistic order counts.
 - [ ] Spot-check the printed invoice and packing slip on paper.
 
 ---
 
-## 11. Known code gaps you can hand back to me
+## 12. Known code gaps you can hand back to me
 
 These are not blockers you must do yourself — they are remaining build items:
 
 - [ ] Real eSewa/Khalti adapters and courier API integration.
 - [ ] Object-storage upload flow.
 - [ ] Return-to-sender workflow and automated refund retry/reconciliation.
-- [ ] A writable Kanban board (the current board is read-only; actions live on the order page).
-- [ ] Run `npm run load` on production-like data (disposable database — it places real COD orders) and record the p50/p95/p99 results.
-- [ ] Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` before running more than one app instance so rate limits are shared (without them each instance keeps its own window).
+- [ ] Run `npm run load` on production-like data (disposable database — it
+      places real COD orders) and record the p50/p95/p99 results.
+- [ ] Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` before running
+      more than one app instance so rate limits are shared (without them each
+      instance keeps its own window).
 - [ ] Error-monitoring SDK once you pick a provider.
 
 ---
 
-## 12. Launch-day checklist
+## 13. Launch-day checklist
 
 - [ ] `OTP_DEV_MODE=false`, `PAYMENT_SANDBOX=false`, real secrets set.
 - [ ] Migrations applied; reference data seeded; demo data absent.

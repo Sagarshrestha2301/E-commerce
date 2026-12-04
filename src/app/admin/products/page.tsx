@@ -21,10 +21,18 @@ export default async function AdminProductsPage({
           <p className="eyebrow">Catalog</p>
           <h1 className="mt-2 text-3xl">Products</h1>
         </div>
-        <div className="flex gap-2">
-          <form method="get" className="flex gap-2">
-            <input name="q" defaultValue={q ?? ""} placeholder="Search products" className="input !w-44" />
-            <button className="btn btn-outline" type="submit">Search</button>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <form method="get" className="flex w-full min-w-0 gap-2 sm:w-auto">
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="Search products"
+              aria-label="Search products by name or slug"
+              className="input min-w-0 flex-1 sm:!w-44 sm:flex-none"
+            />
+            <button className="btn btn-outline" type="submit">
+              Search
+            </button>
           </form>
           <Link href="/admin/products/new" className="btn">New product</Link>
         </div>
@@ -33,7 +41,16 @@ export default async function AdminProductsPage({
       <div className="mt-6 overflow-x-auto card">
         <table className="table">
           <thead>
-            <tr><th>Product</th><th>Status</th><th>Price</th><th>Variants</th><th>On hand</th><th></th></tr>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">Status</th>
+              <th scope="col">Price</th>
+              <th scope="col">Variants</th>
+              <th scope="col">On hand</th>
+              <th scope="col">
+                <span className="sr-only">Storefront</span>
+              </th>
+            </tr>
           </thead>
           <tbody>
             {products.map((product) => {
@@ -41,21 +58,38 @@ export default async function AdminProductsPage({
               return (
                 <tr key={product.publicId}>
                   <td>
-                    <Link href={`/admin/products/${product.publicId}`} className="underline">{product.name}</Link>
+                    <Link href={`/admin/products/${product.publicId}`} className="underline">
+                      {product.name}
+                    </Link>
                     <div className="text-[10px] text-[var(--muted)]">{product.slug}</div>
                   </td>
-                  <td><span className={`badge ${product.status === "active" ? "badge-success" : ""}`}>{product.status}</span></td>
+                  <td>
+                    <span className={`badge ${product.status === "active" ? "badge-success" : ""}`}>
+                      {product.status}
+                    </span>
+                  </td>
                   <td>{formatPaisa(product.basePricePaisa)}</td>
                   <td>{product._count.variants}</td>
                   <td>{stock}</td>
                   <td>
-                    <Link href={`/product/${product.slug}`} className="text-[10px] underline" target="_blank">View</Link>
+                    <Link
+                      href={`/product/${product.slug}`}
+                      className="inline-flex min-h-11 items-center text-[10px] underline"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View<span className="sr-only"> {product.name} on the storefront (opens in a new tab)</span>
+                    </Link>
                   </td>
                 </tr>
               );
             })}
             {!products.length ? (
-              <tr><td colSpan={6} className="py-10 text-center text-[var(--muted)]">No products found.</td></tr>
+              <tr>
+                <td colSpan={6} className="py-10 text-center text-[var(--muted)]">
+                  {q ? `No products match “${q}”.` : "No products yet. Create the first one."}
+                </td>
+              </tr>
             ) : null}
           </tbody>
         </table>

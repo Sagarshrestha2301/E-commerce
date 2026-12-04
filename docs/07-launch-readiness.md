@@ -30,7 +30,7 @@ starts failing once that date passes.
 `scripts/smoke.mjs` is the HTTP end-to-end gate. It needs a migrated and
 seeded database, a running server and `OTP_DEV_MODE=true`.
 
-`npm run test:integration` runs nine suites (71 checks) against the same
+`npm run test:integration` runs ten suites (78 checks) against the same
 running app and database. It covers OTP/session/CSRF/ownership, catalog
 publishing and search safety, cart and reservation invariants, checkout
 idempotency and rollback, provider callbacks and refunds, dispatch and
@@ -47,6 +47,8 @@ notifications/complaints, and staff permissions, settings and reports.
 | Order cancellation | Automated | `tests/unit/order-status.test.ts` and `tests/integration/checkout-orders.test.ts` |
 | Courier dispatch, delivery exceptions, handover | Automated | `tests/integration/fulfillment.test.ts` (transitions, handover once, payment guard, failed-attempt state) |
 | Returns, exchanges, refunds | Automated | `tests/integration/returns-refunds.test.ts` (eligibility, window, restock, exchange, refunds) |
+| Staff new-order alerts | Automated | Each order creates an unread `order.new` notification per staff member holding `orders.read`; the dashboard summary lists them until marked read (`tests/integration/admin.test.ts`) |
+| Concurrent stock, coupon-limit and refund caps | Automated | `tests/integration/concurrency.test.ts` races last-unit checkouts, two coupon redemptions and two full refunds against one payment |
 | Admin permissions and operations | Automated | All 39 admin API routes call a permission guard; `tests/integration/admin.test.ts` checks role boundaries, last-owner guard, deactivation and settings validation |
 | Mobile and desktop layouts | Not verified | Responsive CSS exists; this pass did not include a visual review |
 | Empty/error/loading states | Partial | Branded `error.tsx` and `not-found.tsx`; empty states exist per page, not systematically reviewed |

@@ -16,7 +16,10 @@ export default async function ReturnRequestPage({
 
   return (
     <div>
-      <Link href={`/account/orders/${orderId}`} className="text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline">
+      <Link
+        href={`/account/orders/${orderId}`}
+        className="tap text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+      >
         ← Back to order
       </Link>
       <h1 className="mt-2 text-3xl">Return or exchange</h1>

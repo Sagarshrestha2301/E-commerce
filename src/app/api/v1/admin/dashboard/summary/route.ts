@@ -4,7 +4,7 @@ import { dashboardSummary } from "@/server/services/admin";
 
 export async function GET() {
   return handle(async () => {
-    await requirePermission("dashboard.read");
-    return ok(await dashboardSummary());
+    const auth = await requirePermission("dashboard.read");
+    return ok(await dashboardSummary(auth.userId));
   });
 }

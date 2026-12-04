@@ -167,8 +167,11 @@ img {
   outline-offset: 3px;
 }
 
+/* Solid buttons sit on a dark fill, so the ring must contrast with the fill.
+   Outline and ghost buttons use the page background, so they keep the accent
+   ring, otherwise the focus indicator disappears on light admin screens. */
 .on-dark :focus-visible,
-.btn:focus-visible {
+.btn:not(.btn-outline):not(.btn-ghost):focus-visible {
   outline-color: var(--paper);
 }
 
@@ -225,6 +228,18 @@ img {
   align-items: center;
   min-height: 2.75rem;
   margin-block: -0.6rem;
+}
+
+/* Phone-only filter toggle in the shop rail. A plain rule rather than a
+   utility so the desktop rail can never show it. */
+.filter-toggle {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .filter-toggle {
+    display: block;
+  }
 }
 
 /* --------------------------------------------------------------- buttons */
@@ -454,6 +469,20 @@ img {
   background: var(--surface);
 }
 
+/* Dense table for narrow screens: keeps every column on screen without
+   forcing a sideways scroll for three short values. */
+@media (max-width: 639px) {
+  .table-compact {
+    font-size: 0.8rem;
+  }
+
+  .table-compact th,
+  .table-compact td {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+  }
+}
+
 /* ----------------------------------------------------------- decorations */
 
 .link-underline {
@@ -659,12 +688,18 @@ img {
     gap: 0.25rem;
     overflow-x: auto;
     padding-bottom: 0.3rem;
+    padding-right: 1.75rem;
+    scrollbar-width: thin;
+    /* Fade the trailing edge so a clipped link reads as "scroll for more"
+       rather than as a broken layout. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
   }
 
   .admin-nav a {
     flex: none;
     border-left: 0;
     border-bottom: 2px solid transparent;
+    min-height: 2.75rem;
     padding: 0.55rem 0.7rem;
     white-space: nowrap;
   }

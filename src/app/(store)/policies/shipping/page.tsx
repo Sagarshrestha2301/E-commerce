@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Shipping & delivery" };
 
@@ -35,9 +36,28 @@ export default function ShippingPolicyPage() {
         arrange another attempt. Please keep your phone reachable around the expected delivery date.
       </p>
       <p className="mt-8 text-[12px] text-[var(--muted)]">
-        Policy version 1.0. Final legal and tax review is required before public launch. Shipping
-        charges and timings may be updated as courier coverage changes.
+        Last updated <time dateTime="2026-12-04">4 December 2026</time>. Shipping charges and
+        timings may change as courier coverage changes.
       </p>
+      <nav aria-label="Related policies" className="mt-8 border-t border-line pt-5 text-[12.5px]">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          <li>
+            <Link href="/policies/returns-exchanges" className="link-underline tap">
+              Returns &amp; exchanges
+            </Link>
+          </li>
+          <li>
+            <Link href="/policies/privacy" className="link-underline tap">
+              Privacy policy
+            </Link>
+          </li>
+          <li>
+            <Link href="/policies/terms" className="link-underline tap">
+              Terms &amp; conditions
+            </Link>
+          </li>
+        </ul>
+      </nav>
     </article>
   );
 }

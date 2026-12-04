@@ -23,7 +23,14 @@ export default async function AdminReturnsPage() {
                 <td>{request.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
                 <td>{new Date(request.requestedAt).toLocaleDateString("en-NP", { dateStyle: "medium" })}</td>
                 <td><span className="badge">{request.status.replace(/_/g, " ")}</span></td>
-                <td><Link href={`/admin/returns/${request.id}`} className="text-[10px] underline">Open</Link></td>
+                <td>
+                  <Link
+                    href={`/admin/returns/${request.id}`}
+                    className="inline-flex min-h-11 items-center text-[10px] underline"
+                  >
+                    Open<span className="sr-only"> request for order {request.orderNumber}</span>
+                  </Link>
+                </td>
               </tr>
             ))}
             {!requests.length ? (

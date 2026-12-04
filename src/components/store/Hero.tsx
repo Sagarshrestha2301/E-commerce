@@ -30,11 +30,11 @@ export function Hero({
                 New arrivals, warm layers and easy essentials. Cash on delivery
                 available across Nepal.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
+              <div className="on-dark mt-6 flex flex-wrap gap-2.5">
                 <Link href="/shop?sort=newest" className="btn btn-light">
                   Shop new in
                 </Link>
-                <Link href="/shop" className="btn btn-outline on-dark">
+                <Link href="/shop" className="btn btn-outline">
                   All pieces
                 </Link>
               </div>

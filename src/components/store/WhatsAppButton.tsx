@@ -1,9 +1,22 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { whatsappHref } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "./WhatsAppIcon";
 
 const message = "Hi AARAM, I'd like help with an order.";
 
 export function WhatsAppButton({ phone }: { phone: string }) {
+  const pathname = usePathname();
+  // The product page has its own prefilled WhatsApp link, and on checkout and
+  // login the floating tag would sit over the primary action.
+  const hidden =
+    pathname.startsWith("/product/") ||
+    pathname.startsWith("/checkout") ||
+    pathname.startsWith("/login");
+
+  if (hidden) return null;
+
   return (
     <a
       href={whatsappHref(phone, message)}

@@ -23,7 +23,11 @@ export default async function AccountReturnsPage() {
                 <div>
                   <p className="text-sm">
                     {request.type === "size_exchange" ? "Size exchange" : "Return for refund"} ·{" "}
-                    <Link href={`/account/orders/${request.orderId}`} className="underline">
+                    <Link
+                      href={`/account/orders/${request.orderId}`}
+                      className="tap underline"
+                      aria-label={`View order ${request.orderNumber}`}
+                    >
                       {request.orderNumber}
                     </Link>
                   </p>
@@ -33,8 +37,8 @@ export default async function AccountReturnsPage() {
                 </div>
                 <span className="badge">{request.status.replace(/_/g, " ")}</span>
               </div>
-              <p className="mt-2 text-[12px] text-[var(--muted)]">{request.customerReason}</p>
-              <ul className="mt-3 space-y-1 text-[11px] text-[var(--muted)]">
+              <p className="mt-2 text-[12.5px] text-[var(--muted)]">{request.customerReason}</p>
+              <ul className="mt-3 space-y-1 text-[11.5px] text-[var(--muted)]">
                 {request.items.map((item) => (
                   <li key={item.id}>
                     {item.productName} × {item.quantity} · {item.resolution}
@@ -43,7 +47,7 @@ export default async function AccountReturnsPage() {
                 ))}
               </ul>
               {request.refunds.map((refund) => (
-                <p key={refund.id} className="mt-2 text-[11px]">
+                <p key={refund.id} className="mt-2 text-[11.5px]">
                   Refund NPR {(refund.amountPaisa / 100).toLocaleString("en-NP", { minimumFractionDigits: 2 })} · {refund.status}
                 </p>
               ))}

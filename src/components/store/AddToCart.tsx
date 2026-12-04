@@ -119,9 +119,9 @@ export function AddToCart({
                   setColorCode(color.code);
                   setStatus("idle");
                 }}
-                aria-label={color.name}
+                aria-label={`Colour: ${color.name}`}
                 aria-pressed={colorCode === color.code}
-                className={`flex h-9 w-9 items-center justify-center border ${
+                className={`flex h-11 w-11 items-center justify-center border ${
                   colorCode === color.code ? "border-[var(--foreground)]" : "border-[var(--line)]"
                 }`}
               >
@@ -139,8 +139,11 @@ export function AddToCart({
         <div>
           <div className="flex items-center justify-between">
             <p className="label !mb-0">Size</p>
-            <a href="#size-guide" className="text-[11px] underline decoration-[var(--line)]">
-              Size guide
+            <a
+              href="#size-guide"
+              className="inline-flex min-h-11 items-center text-[11px] underline decoration-[var(--line)]"
+            >
+              Size &amp; measurements
             </a>
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -150,13 +153,15 @@ export function AddToCart({
                 <button
                   key={size.code}
                   type="button"
-                  disabled={!available}
+                  aria-disabled={!available}
+                  aria-label={`Size ${size.label}${available ? "" : " (out of stock)"}`}
                   onClick={() => {
+                    if (!available) return;
                     setSizeCode(size.code);
                     setStatus("idle");
                   }}
                   aria-pressed={sizeCode === size.code}
-                  className={`min-w-11 border px-3 py-2 text-xs ${
+                  className={`min-h-11 min-w-11 border px-3 py-2 text-xs ${
                     sizeCode === size.code
                       ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
                       : "border-[var(--line)] bg-[var(--card)]"
@@ -175,7 +180,7 @@ export function AddToCart({
           <button
             type="button"
             aria-label="Decrease quantity"
-            className="px-3 py-2"
+            className="min-h-11 min-w-11 px-3 py-2"
             onClick={() => setQuantity((value) => Math.max(1, value - 1))}
           >
             −
@@ -184,7 +189,7 @@ export function AddToCart({
           <button
             type="button"
             aria-label="Increase quantity"
-            className="px-3 py-2"
+            className="min-h-11 min-w-11 px-3 py-2"
             onClick={() => setQuantity((value) => Math.min(20, value + 1))}
           >
             +
@@ -198,7 +203,11 @@ export function AddToCart({
           This combination is currently out of stock
         </p>
       ) : null}
-      {error ? <p className="text-xs text-[var(--danger)]">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)]">
+          {error}
+        </p>
+      ) : null}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <button
@@ -213,13 +222,26 @@ export function AddToCart({
               ? "Added to bag"
               : `Add ${productName} to bag`}
         </button>
-        <button type="button" className="btn btn-outline" disabled={!selected} onClick={wishlist}>
+        <button
+          type="button"
+          className="btn btn-outline"
+          disabled={!selected}
+          aria-label="Save to wishlist"
+          onClick={wishlist}
+        >
           Save
         </button>
       </div>
 
+      <p role="status" aria-live="polite" className="sr-only">
+        {status === "added" ? `${productName} added to your bag` : ""}
+      </p>
+
       {status === "added" ? (
-        <Link href="/cart" className="block text-center text-xs underline decoration-[var(--line)]">
+        <Link
+          href="/cart"
+          className="flex min-h-11 items-center justify-center text-xs underline decoration-[var(--line)]"
+        >
           View bag and checkout
         </Link>
       ) : null}

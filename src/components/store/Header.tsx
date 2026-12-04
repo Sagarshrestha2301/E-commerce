@@ -15,9 +15,9 @@ const navLinks = [
 
 const announcements = [
   "Cash on delivery across Nepal",
-  "Easy 3-day returns",
-  "Delivery in 2–7 working days",
-  "Call us to order"
+  "3-day size exchanges",
+  "Kathmandu Valley in 1–2 days",
+  "Call us for sizing help"
 ];
 
 function SearchIcon() {
@@ -197,21 +197,21 @@ export function Header({ contactPhone }: { contactPhone: string }) {
               aria-expanded={searchOpen}
               aria-controls="site-search"
               onClick={() => setSearchOpen((value) => !value)}
-              className="flex h-11 w-10 items-center justify-center text-ink/80 transition-colors hover:text-ink"
+              className="flex h-11 w-11 items-center justify-center text-ink/80 transition-colors hover:text-ink"
             >
               <SearchIcon />
             </button>
             <Link
               href={signedIn ? "/account" : "/login"}
               aria-label={signedIn ? "My account" : "Sign in"}
-              className="hidden h-11 w-10 items-center justify-center text-ink/80 transition-colors hover:text-ink sm:flex"
+              className="hidden h-11 w-11 items-center justify-center text-ink/80 transition-colors hover:text-ink sm:flex"
             >
               <UserIcon />
             </Link>
             <Link
               href="/wishlist"
               aria-label="Saved pieces"
-              className="hidden h-11 w-10 items-center justify-center text-ink/80 transition-colors hover:text-ink sm:flex"
+              className="hidden h-11 w-11 items-center justify-center text-ink/80 transition-colors hover:text-ink sm:flex"
             >
               <HeartIcon />
             </Link>
@@ -245,16 +245,16 @@ export function Header({ contactPhone }: { contactPhone: string }) {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search shirts, dresses, kurta…"
-                  className="min-w-0 flex-1 border-none bg-transparent py-1 text-[16px] outline-none placeholder:text-ink/40"
+                  className="min-w-0 flex-1 border-none bg-transparent py-1 text-[16px] outline-none placeholder:text-ink/65"
                 />
-                <button type="submit" className="btn h-10 min-h-10 shrink-0 px-4 text-[12px]">
+                <button type="submit" className="btn h-11 min-h-11 shrink-0 px-4 text-[12px]">
                   Search
                 </button>
                 <button
                   type="button"
                   aria-label="Close search"
                   onClick={() => setSearchOpen(false)}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center text-ink/60 hover:text-ink"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-ink/60 hover:text-ink"
                 >
                   ×
                 </button>

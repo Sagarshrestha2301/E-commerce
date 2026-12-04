@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, idempotencyKey } from "@/lib/client";
+import { apiFetch, formatNpr, idempotencyKey } from "@/lib/client";
 
 type Address = {
   id: string;
@@ -90,7 +90,7 @@ export function CheckoutForm() {
   }
 
   useEffect(() => {
-    loadBootstrap(    ).catch((error) =>
+    loadBootstrap().catch((error) =>
       setMessage(error instanceof Error ? error.message : "Could not load checkout")
     );
   }, []);
@@ -221,7 +221,7 @@ export function CheckoutForm() {
             <h2 className="text-xl">1. Delivery address</h2>
             <button
               type="button"
-              className="text-[11px] uppercase tracking-[0.12em] underline"
+              className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.12em] underline"
               onClick={() => setShowAddressForm((value) => !value)}
             >
               {showAddressForm ? "Use saved address" : "Add new address"}
@@ -358,7 +358,12 @@ export function CheckoutForm() {
 
       <aside className="h-fit border border-[var(--line)] bg-[var(--card)] p-6 lg:sticky lg:top-28">
         <h2 className="text-xl">Your order</h2>
-        <div className="mt-4 max-h-64 space-y-3 overflow-auto pr-1">
+        <div
+          className="mt-4 max-h-64 space-y-3 overflow-auto pr-1"
+          tabIndex={0}
+          role="region"
+          aria-label="Items in this order"
+        >
           {bootstrap.cart.items.map((item) => (
             <div key={item.id} className="flex justify-between gap-3 text-xs">
               <div>
@@ -392,10 +397,18 @@ export function CheckoutForm() {
           ) : null}
         </form>
 
-        <dl className="mt-5 space-y-2 border-t border-[var(--line)] pt-4 text-sm">
+        {!quote ? (
+          <p role="status" className="mt-4 text-[11px] text-[var(--muted)]">
+            Calculating delivery and total…
+          </p>
+        ) : null}
+        <dl
+          aria-busy={!quote}
+          className="mt-5 space-y-2 border-t border-[var(--line)] pt-4 text-sm"
+        >
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Subtotal</dt>
-            <dd>NPR {((quote?.subtotalPaisa ?? 0) / 100).toLocaleString("en-NP", { minimumFractionDigits: 2 })}</dd>
+            <dd>{quote ? formatNpr(quote.subtotalPaisa) : "—"}</dd>
           </div>
           {quote && quote.discountPaisa > 0 ? (
             <div className="flex justify-between text-[var(--success)]">
@@ -405,17 +418,17 @@ export function CheckoutForm() {
           ) : null}
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Delivery</dt>
-            <dd>NPR {((quote?.deliveryFeePaisa ?? 0) / 100).toLocaleString("en-NP", { minimumFractionDigits: 2 })}</dd>
+            <dd>{quote ? formatNpr(quote.deliveryFeePaisa) : "—"}</dd>
           </div>
           <div className="flex justify-between border-t border-[var(--line)] pt-3 text-base">
             <dt>Total</dt>
-            <dd>NPR {((quote?.grandTotalPaisa ?? 0) / 100).toLocaleString("en-NP", { minimumFractionDigits: 2 })}</dd>
+            <dd>{quote ? formatNpr(quote.grandTotalPaisa) : "—"}</dd>
           </div>
         </dl>
         <p className="mt-1 text-[10px] text-[var(--muted)]">Includes applicable taxes.</p>
 
         {message ? (
-          <p role="status" className="mt-3 text-[11px] text-[var(--danger)]">
+          <p role="alert" className="mt-3 text-[11px] text-[var(--danger)]">
             {message}
           </p>
         ) : null}
@@ -433,6 +446,11 @@ export function CheckoutForm() {
         >
           {busy ? "Placing order…" : "Place order"}
         </button>
+        {!terms ? (
+          <p className="mt-2 text-[11px] text-[var(--muted)]">
+            Agree to the terms above to place your order.
+          </p>
+        ) : null}
         <p className="mt-3 text-center text-[10px] text-[var(--muted)]">
           Your order is recalculated and stock is reserved on the server.
         </p>

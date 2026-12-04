@@ -35,6 +35,7 @@ export default async function AdminShipmentsPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/shipments/${shipment.publicId}/book`}
                       label="Book"
+                      ariaLabel={`Record courier booking for order ${shipment.order.orderNumber}`}
                       fields={[{ name: "trackingNumber", label: "Tracking number" }]}
                     />
                   ) : null}
@@ -42,6 +43,7 @@ export default async function AdminShipmentsPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/shipments/${shipment.publicId}/handover`}
                       label="Handover"
+                      ariaLabel={`Hand order ${shipment.order.orderNumber} over to the courier`}
                       confirmText="Confirm courier handover and consume stock?"
                     />
                   ) : null}
@@ -49,6 +51,7 @@ export default async function AdminShipmentsPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/shipments/${shipment.publicId}/delivery-attempts`}
                       label="Delivered"
+                      ariaLabel={`Mark order ${shipment.order.orderNumber} delivered`}
                       body={{ outcome: "delivered" }}
                       confirmText="Confirm the order was delivered?"
                     />
@@ -80,6 +83,7 @@ export default async function AdminShipmentsPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/cod-settlements/${settlement.publicId}/reconcile`}
                       label="Reconcile"
+                      ariaLabel={`Reconcile COD settlement for order ${settlement.shipment.order.orderNumber}`}
                       fields={[
                         { name: "receivedAmountPaisa", label: "Received (paisa)", type: "number", required: true, defaultValue: Number(settlement.expectedAmountPaisa) },
                         { name: "courierReference", label: "Courier remittance reference", required: true },

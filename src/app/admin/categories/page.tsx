@@ -14,7 +14,15 @@ export default async function AdminCategoriesPage() {
       <h1 className="mt-2 text-3xl">Categories</h1>
       <div className="mt-6 overflow-x-auto card">
         <table className="table">
-          <thead><tr><th>Name</th><th>Slug</th><th>Parent</th><th>Products</th><th>Active</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Slug</th>
+              <th scope="col">Parent</th>
+              <th scope="col">Products</th>
+              <th scope="col">Active</th>
+            </tr>
+          </thead>
           <tbody>
             {categories.map((category) => (
               <tr key={category.publicId}>
@@ -25,6 +33,13 @@ export default async function AdminCategoriesPage() {
                 <td>{category.isActive ? "Yes" : "No"}</td>
               </tr>
             ))}
+            {!categories.length ? (
+              <tr>
+                <td colSpan={5} className="py-10 text-center text-[var(--muted)]">
+                  No categories yet. Add the first one below.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

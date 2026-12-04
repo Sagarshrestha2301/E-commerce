@@ -56,47 +56,138 @@ export function CouponForm() {
   return (
     <form onSubmit={submit} className="grid gap-3 border border-[var(--line)] bg-[var(--card)] p-4 sm:grid-cols-3">
       <div>
-        <label className="label">Code</label>
-        <input className="input" required value={values.code} onChange={(event) => setValues((c) => ({ ...c, code: event.target.value.toUpperCase() }))} />
+        <label className="label" htmlFor="coupon-code">
+          Code
+        </label>
+        <input
+          id="coupon-code"
+          className="input"
+          required
+          autoComplete="off"
+          value={values.code}
+          onChange={(event) => setValues((c) => ({ ...c, code: event.target.value.toUpperCase() }))}
+        />
       </div>
       <div>
-        <label className="label">Description</label>
-        <input className="input" value={values.description} onChange={(event) => setValues((c) => ({ ...c, description: event.target.value }))} />
+        <label className="label" htmlFor="coupon-description">
+          Description
+        </label>
+        <input
+          id="coupon-description"
+          className="input"
+          value={values.description}
+          onChange={(event) => setValues((c) => ({ ...c, description: event.target.value }))}
+        />
       </div>
       <div>
-        <label className="label">Type</label>
-        <select className="select" value={values.discountType} onChange={(event) => setValues((c) => ({ ...c, discountType: event.target.value }))}>
+        <label className="label" htmlFor="coupon-type">
+          Type
+        </label>
+        <select
+          id="coupon-type"
+          className="select"
+          value={values.discountType}
+          onChange={(event) => setValues((c) => ({ ...c, discountType: event.target.value }))}
+        >
           <option value="percentage">Percentage</option>
           <option value="fixed">Fixed amount</option>
         </select>
       </div>
       <div>
-        <label className="label">{values.discountType === "percentage" ? "Percent off" : "Amount off (NPR)"}</label>
-        <input type="number" min="1" className="input" required value={values.discountValue} onChange={(event) => setValues((c) => ({ ...c, discountValue: Number(event.target.value) }))} />
+        <label className="label" htmlFor="coupon-value">
+          {values.discountType === "percentage" ? "Percent off" : "Amount off (NPR)"}
+        </label>
+        <input
+          id="coupon-value"
+          type="number"
+          min="1"
+          className="input"
+          required
+          value={values.discountValue}
+          onChange={(event) => setValues((c) => ({ ...c, discountValue: Number(event.target.value) }))}
+        />
       </div>
       <div>
-        <label className="label">Max discount (NPR)</label>
-        <input type="number" min="0" className="input" value={values.maxDiscount} onChange={(event) => setValues((c) => ({ ...c, maxDiscount: Number(event.target.value) }))} />
+        <label className="label" htmlFor="coupon-max">
+          Max discount (NPR)
+        </label>
+        <input
+          id="coupon-max"
+          type="number"
+          min="0"
+          className="input"
+          aria-describedby="coupon-max-hint"
+          value={values.maxDiscount}
+          onChange={(event) => setValues((c) => ({ ...c, maxDiscount: Number(event.target.value) }))}
+        />
+        <p id="coupon-max-hint" className="mt-1 text-[10px] text-[var(--muted)]">
+          0 means no cap.
+        </p>
       </div>
       <div>
-        <label className="label">Minimum order (NPR)</label>
-        <input type="number" min="0" className="input" value={values.minimumOrder} onChange={(event) => setValues((c) => ({ ...c, minimumOrder: Number(event.target.value) }))} />
+        <label className="label" htmlFor="coupon-minimum">
+          Minimum order (NPR)
+        </label>
+        <input
+          id="coupon-minimum"
+          type="number"
+          min="0"
+          className="input"
+          value={values.minimumOrder}
+          onChange={(event) => setValues((c) => ({ ...c, minimumOrder: Number(event.target.value) }))}
+        />
       </div>
       <div>
-        <label className="label">Total usage limit</label>
-        <input type="number" min="0" className="input" value={values.usageLimitTotal} onChange={(event) => setValues((c) => ({ ...c, usageLimitTotal: Number(event.target.value) }))} />
+        <label className="label" htmlFor="coupon-limit-total">
+          Total usage limit
+        </label>
+        <input
+          id="coupon-limit-total"
+          type="number"
+          min="0"
+          className="input"
+          aria-describedby="coupon-limit-hint"
+          value={values.usageLimitTotal}
+          onChange={(event) => setValues((c) => ({ ...c, usageLimitTotal: Number(event.target.value) }))}
+        />
+        <p id="coupon-limit-hint" className="mt-1 text-[10px] text-[var(--muted)]">
+          0 means unlimited.
+        </p>
       </div>
       <div>
-        <label className="label">Per-customer limit</label>
-        <input type="number" min="0" className="input" value={values.usageLimitUser} onChange={(event) => setValues((c) => ({ ...c, usageLimitUser: Number(event.target.value) }))} />
+        <label className="label" htmlFor="coupon-limit-user">
+          Per-customer limit
+        </label>
+        <input
+          id="coupon-limit-user"
+          type="number"
+          min="0"
+          className="input"
+          value={values.usageLimitUser}
+          onChange={(event) => setValues((c) => ({ ...c, usageLimitUser: Number(event.target.value) }))}
+        />
       </div>
       <div>
-        <label className="label">Ends at (optional)</label>
-        <input type="date" className="input" value={values.endsAt} onChange={(event) => setValues((c) => ({ ...c, endsAt: event.target.value }))} />
+        <label className="label" htmlFor="coupon-ends-at">
+          Ends at (optional)
+        </label>
+        <input
+          id="coupon-ends-at"
+          type="date"
+          className="input"
+          value={values.endsAt}
+          onChange={(event) => setValues((c) => ({ ...c, endsAt: event.target.value }))}
+        />
       </div>
-      {error ? <p className="text-xs text-[var(--danger)] sm:col-span-3">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)] sm:col-span-3">
+          {error}
+        </p>
+      ) : null}
       <div className="sm:col-span-3">
-        <button type="submit" className="btn" disabled={busy}>{busy ? "Creating…" : "Create coupon"}</button>
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Creating…" : "Create coupon"}
+        </button>
       </div>
     </form>
   );

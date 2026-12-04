@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiFetch } from "@/lib/client";
@@ -19,26 +20,29 @@ export function OrderActions({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [showCancel, setShowCancel] = useState(false);
   const [reason, setReason] = useState("");
 
   async function cancel() {
     if (reason.trim().length < 3) {
-      setMessage("Please give a short reason.");
+      setError("Please give a short reason for cancelling.");
       return;
     }
     setBusy("cancel");
+    setError(null);
+    setNotice(null);
     try {
       await apiFetch(`/api/v1/orders/${orderId}/cancel`, {
         method: "POST",
         body: JSON.stringify({ reason })
       });
-      setMessage("Your order has been cancelled. Any captured payment will be refunded.");
+      setNotice("Your order has been cancelled. Any captured payment will be refunded.");
       setShowCancel(false);
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not cancel the order");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not cancel the order. Try again.");
     } finally {
       setBusy(null);
     }
@@ -46,15 +50,17 @@ export function OrderActions({
 
   async function confirmCod() {
     setBusy("cod");
+    setError(null);
+    setNotice(null);
     try {
       await apiFetch(`/api/v1/orders/${orderId}/confirm-cod`, {
         method: "POST",
         body: JSON.stringify({ confirmation: true })
       });
-      setMessage("COD confirmed. We will start preparing your order.");
+      setNotice("Cash on Delivery confirmed. We will start preparing your order.");
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not confirm the order");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not confirm the order. Try again.");
     } finally {
       setBusy(null);
     }
@@ -69,16 +75,25 @@ export function OrderActions({
         { method: "POST", body: JSON.stringify({}) }
       );
       window.location.href = result.data.checkoutUrl;
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not start payment");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not start the payment. Try again.");
       setBusy(null);
     }
   }
 
   return (
     <div className="space-y-3">
-      {message ? (
-        <p className="border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs">{message}</p>
+      <div aria-live="polite">
+        {notice ? (
+          <p role="status" className="border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-xs">
+            {notice}
+          </p>
+        ) : null}
+      </div>
+      {error ? (
+        <p role="alert" className="border border-[var(--danger)] px-3 py-2 text-xs text-[var(--danger)]">
+          {error}
+        </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
         {isCodPending ? (
@@ -92,9 +107,9 @@ export function OrderActions({
           </button>
         ) : null}
         {canReturn ? (
-          <a href={`/account/orders/${orderId}/return`} className="btn btn-outline">
+          <Link href={`/account/orders/${orderId}/return`} className="btn btn-outline">
             Request return or exchange
-          </a>
+          </Link>
         ) : null}
         {canCancel ? (
           <button

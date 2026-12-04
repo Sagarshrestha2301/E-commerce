@@ -62,42 +62,110 @@ export function VariantForm({
   return (
     <form onSubmit={submit} className="grid gap-3 border border-[var(--line)] bg-[var(--card)] p-4 sm:grid-cols-3">
       <div>
-        <label className="label">Size</label>
-        <select className="select" value={values.sizeCode} onChange={(event) => setValues((c) => ({ ...c, sizeCode: event.target.value }))}>
+        <label className="label" htmlFor="variant-size">
+          Size
+        </label>
+        <select
+          id="variant-size"
+          className="select"
+          value={values.sizeCode}
+          onChange={(event) => setValues((c) => ({ ...c, sizeCode: event.target.value }))}
+        >
           <option value="">None</option>
-          {sizes.map((size) => <option key={size.code} value={size.code}>{size.label}</option>)}
+          {sizes.map((size) => (
+            <option key={size.code} value={size.code}>
+              {size.label}
+            </option>
+          ))}
         </select>
       </div>
       <div>
-        <label className="label">Colour</label>
-        <select className="select" value={values.colorCode} onChange={(event) => setValues((c) => ({ ...c, colorCode: event.target.value }))}>
+        <label className="label" htmlFor="variant-colour">
+          Colour
+        </label>
+        <select
+          id="variant-colour"
+          className="select"
+          value={values.colorCode}
+          onChange={(event) => setValues((c) => ({ ...c, colorCode: event.target.value }))}
+        >
           <option value="">None</option>
-          {colors.map((color) => <option key={color.code} value={color.code}>{color.name}</option>)}
+          {colors.map((color) => (
+            <option key={color.code} value={color.code}>
+              {color.name}
+            </option>
+          ))}
         </select>
       </div>
       <div>
-        <label className="label">Material</label>
-        <select className="select" value={values.materialCode} onChange={(event) => setValues((c) => ({ ...c, materialCode: event.target.value }))}>
+        <label className="label" htmlFor="variant-material">
+          Material
+        </label>
+        <select
+          id="variant-material"
+          className="select"
+          value={values.materialCode}
+          onChange={(event) => setValues((c) => ({ ...c, materialCode: event.target.value }))}
+        >
           <option value="">None</option>
-          {materials.map((material) => <option key={material.code} value={material.code}>{material.name}</option>)}
+          {materials.map((material) => (
+            <option key={material.code} value={material.code}>
+              {material.name}
+            </option>
+          ))}
         </select>
       </div>
       <div>
-        <label className="label">SKU</label>
+        <label className="label" htmlFor="variant-sku">
+          SKU
+        </label>
         <div className="flex gap-2">
-          <input className="input" required value={values.sku} onChange={(event) => setValues((c) => ({ ...c, sku: event.target.value }))} />
-          <button type="button" className="btn btn-ghost !px-2" onClick={suggestSku}>Auto</button>
+          <input
+            id="variant-sku"
+            className="input"
+            required
+            autoComplete="off"
+            value={values.sku}
+            onChange={(event) => setValues((c) => ({ ...c, sku: event.target.value }))}
+          />
+          <button type="button" className="btn btn-ghost !px-2" onClick={suggestSku}>
+            Suggest
+          </button>
         </div>
       </div>
       <div>
-        <label className="label">Price override (NPR, optional)</label>
-        <input type="number" min="0" step="0.01" className="input" value={values.priceOverride} onChange={(event) => setValues((c) => ({ ...c, priceOverride: event.target.value }))} />
+        <label className="label" htmlFor="variant-price">
+          Price override (NPR, optional)
+        </label>
+        <input
+          id="variant-price"
+          type="number"
+          min="0"
+          step="0.01"
+          className="input"
+          value={values.priceOverride}
+          onChange={(event) => setValues((c) => ({ ...c, priceOverride: event.target.value }))}
+        />
       </div>
       <div>
-        <label className="label">Initial stock</label>
-        <input type="number" min="0" className="input" required value={values.initialStock} onChange={(event) => setValues((c) => ({ ...c, initialStock: Number(event.target.value) }))} />
+        <label className="label" htmlFor="variant-stock">
+          Initial stock
+        </label>
+        <input
+          id="variant-stock"
+          type="number"
+          min="0"
+          className="input"
+          required
+          value={values.initialStock}
+          onChange={(event) => setValues((c) => ({ ...c, initialStock: Number(event.target.value) }))}
+        />
       </div>
-      {error ? <p className="text-xs text-[var(--danger)] sm:col-span-3">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)] sm:col-span-3">
+          {error}
+        </p>
+      ) : null}
       <div className="sm:col-span-3">
         <button type="submit" className="btn" disabled={busy}>{busy ? "Adding…" : "Add variant"}</button>
       </div>

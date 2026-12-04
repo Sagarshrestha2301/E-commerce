@@ -21,11 +21,13 @@ export function SettingsForm({ initial }: { initial: Record<string, unknown> }) 
   );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage(null);
+    setFailed(false);
     try {
       const payload: Record<string, string | number> = {};
       for (const [key, , type] of fields) {
@@ -35,6 +37,7 @@ export function SettingsForm({ initial }: { initial: Record<string, unknown> }) 
       setMessage("Settings saved.");
       router.refresh();
     } catch (err) {
+      setFailed(true);
       setMessage(err instanceof Error ? err.message : "Could not save settings");
     } finally {
       setBusy(false);
@@ -58,10 +61,20 @@ export function SettingsForm({ initial }: { initial: Record<string, unknown> }) 
           </div>
         ))}
       </div>
-      {message ? <p className="text-xs text-[var(--muted)]">{message}</p> : null}
-      <button type="submit" className="btn" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
-      <p className="text-[10px] text-[var(--muted)]">
-        Unknown keys and unsafe types are rejected. Reservation timers begin when an order is placed.
+      {message ? (
+        <p
+          role={failed ? "alert" : "status"}
+          className={`text-xs ${failed ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
+        >
+          {message}
+        </p>
+      ) : null}
+      <button type="submit" className="btn" disabled={busy} aria-busy={busy || undefined}>
+        {busy ? "Saving…" : "Save settings"}
+      </button>
+      <p className="text-[10px] leading-4 text-[var(--muted)]">
+        Unknown keys and unsafe types are rejected. Reservation timers begin when an order is
+        placed, and the COD confirmation window starts when the order is confirmed.
       </p>
     </form>
   );

@@ -42,12 +42,20 @@ export default async function AdminPromotionsPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/coupons/${coupon.publicId}/deactivate`}
                       label="Deactivate"
+                      ariaLabel={`Deactivate coupon ${coupon.code}`}
                       confirmText="Deactivate this coupon?"
                     />
                   ) : null}
                 </td>
               </tr>
             ))}
+            {!coupons.length ? (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-[var(--muted)]">
+                  No coupons yet. Create the first one below.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

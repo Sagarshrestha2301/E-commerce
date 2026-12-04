@@ -49,8 +49,8 @@ export default async function SearchPage({
 
       {result.products.length ? (
         <>
-          <p className="eyebrow mt-8 tabular-nums">
-            {result.total} {result.total === 1 ? "piece" : "pieces"}
+          <p role="status" className="eyebrow mt-8 tabular-nums">
+            {result.total} {result.total === 1 ? "piece" : "pieces"} found
           </p>
           <div className="stagger mt-6 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
             {result.products.map((product) => (

@@ -67,11 +67,17 @@ export function RolePermissionEditor({
     <div className="mt-3">
       <div className="overflow-x-auto card">
         <table className="table min-w-[640px]">
+          <caption className="sr-only">
+            Permissions granted to each staff role. Each row is a permission and each column is a
+            role.
+          </caption>
           <thead>
             <tr>
-              <th className="sticky left-0 bg-white">Permission</th>
+              <th scope="col" className="sticky left-0 bg-white">
+                Permission
+              </th>
               {roles.map((role) => (
-                <th key={role.code} className="text-center">
+                <th key={role.code} scope="col" className="text-center">
                   {role.name}
                   <br />
                   <span className="text-[9px] font-normal text-[var(--muted)]">{role.code}</span>
@@ -82,7 +88,12 @@ export function RolePermissionEditor({
           <tbody>
             {permissions.map((permission) => (
               <tr key={permission}>
-                <td className="sticky left-0 bg-white font-mono text-[11px]">{permission}</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 bg-white text-left font-mono text-[11px] font-normal"
+                >
+                  {permission}
+                </th>
                 {roles.map((role) => {
                   const checked = (draft[role.code] ?? []).includes(permission);
                   return (
@@ -114,8 +125,16 @@ export function RolePermissionEditor({
         <button type="button" className="btn btn-outline" onClick={reset} disabled={busy}>
           Reset
         </button>
-        {message ? <span className="text-[11px] text-[var(--muted)]">{message}</span> : null}
-        {error ? <span className="text-[11px] text-[var(--danger)]">{error}</span> : null}
+        {message ? (
+          <span role="status" className="text-[11px] text-[var(--success)]">
+            {message}
+          </span>
+        ) : null}
+        {error ? (
+          <span role="alert" className="text-[11px] text-[var(--danger)]">
+            {error}
+          </span>
+        ) : null}
       </div>
       <p className="mt-2 text-[10px] text-[var(--muted)]">
         Changes apply to every member of the role on their next request. Every change is audit

@@ -77,7 +77,15 @@ export function ReturnRequestForm({ orderId }: { orderId: string }) {
   }
 
   if (!eligibility) {
-    return <p className="py-12 text-sm text-[var(--muted)]">{error ?? "Checking eligibility…"}</p>;
+    return error ? (
+      <p role="alert" className="py-12 text-sm text-[var(--danger)]">
+        {error}
+      </p>
+    ) : (
+      <p role="status" className="py-12 text-sm text-[var(--muted)]">
+        Checking which items can be returned…
+      </p>
+    );
   }
 
   return (
@@ -87,30 +95,60 @@ export function ReturnRequestForm({ orderId }: { orderId: string }) {
           {error}
         </p>
       ) : null}
-      <div>
-        <p className="label">What would you like to do?</p>
+      <fieldset>
+        <legend className="label">What would you like to do?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={`cursor-pointer border p-4 text-sm ${type === "size_exchange" ? "border-[var(--foreground)]" : "border-[var(--line)]"}`}>
-            <input type="radio" checked={type === "size_exchange"} onChange={() => setType("size_exchange")} className="mr-2" />
-            Size exchange
-            <span className="mt-1 block text-[11px] text-[var(--muted)]">
-              Free exchange delivery within {eligibility.exchangeWindowDays} days of delivery.
-              {!eligibility.exchangeWindowOpen ? " This window has closed." : ""}
+          <label
+            className={`flex cursor-pointer items-start gap-2 border p-4 text-sm ${
+              type === "size_exchange" ? "border-[var(--foreground)]" : "border-[var(--line)]"
+            }`}
+          >
+            <input
+              type="radio"
+              name="return-type"
+              checked={type === "size_exchange"}
+              onChange={() => setType("size_exchange")}
+              className="mt-1"
+            />
+            <span>
+              Size exchange
+              <span className="mt-1 block text-[11.5px] leading-5 text-[var(--muted)]">
+                Free exchange delivery within {eligibility.exchangeWindowDays} days of delivery.
+                {!eligibility.exchangeWindowOpen ? " This window has closed." : ""}
+              </span>
             </span>
           </label>
-          <label className={`cursor-pointer border p-4 text-sm ${type === "return" ? "border-[var(--foreground)]" : "border-[var(--line)]"}`}>
-            <input type="radio" checked={type === "return"} onChange={() => setType("return")} className="mr-2" />
-            Return for refund
-            <span className="mt-1 block text-[11px] text-[var(--muted)]">
-              Returned items are inspected before a refund is issued.
+          <label
+            className={`flex cursor-pointer items-start gap-2 border p-4 text-sm ${
+              type === "return" ? "border-[var(--foreground)]" : "border-[var(--line)]"
+            }`}
+          >
+            <input
+              type="radio"
+              name="return-type"
+              checked={type === "return"}
+              onChange={() => setType("return")}
+              className="mt-1"
+            />
+            <span>
+              Return for refund
+              <span className="mt-1 block text-[11.5px] leading-5 text-[var(--muted)]">
+                Returned items are inspected before a refund is issued.
+              </span>
             </span>
           </label>
         </div>
-      </div>
+      </fieldset>
 
       <div>
-        <p className="label">Items</p>
-        <div className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
+        <p className="label" id="return-items">
+          Items
+        </p>
+        <div
+          role="group"
+          aria-labelledby="return-items"
+          className="divide-y divide-[var(--line)] border-y border-[var(--line)]"
+        >
           {eligibility.items.map((item) => (
             <div key={item.orderItemId} className="py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -122,7 +160,10 @@ export function ReturnRequestForm({ orderId }: { orderId: string }) {
                 </div>
                 {item.eligibleQuantity > 0 ? (
                   <select
-                    className="select max-w-24"
+                    className="select max-w-28"
+                    aria-label={`Quantity of ${item.productName} to ${
+                      type === "size_exchange" ? "exchange" : "return"
+                    }`}
                     value={quantities[item.orderItemId] ?? 0}
                     onChange={(event) =>
                       setQuantities((current) => ({ ...current, [item.orderItemId]: Number(event.target.value) }))
@@ -138,8 +179,11 @@ export function ReturnRequestForm({ orderId }: { orderId: string }) {
               </div>
               {type === "size_exchange" && (quantities[item.orderItemId] ?? 0) > 0 ? (
                 <div className="mt-3">
-                  <label className="label">Replacement size</label>
+                  <label className="label" htmlFor={`replacement-${item.orderItemId}`}>
+                    Replacement size for {item.productName}
+                  </label>
                   <select
+                    id={`replacement-${item.orderItemId}`}
                     className="select max-w-xs"
                     value={replacements[item.orderItemId] ?? ""}
                     onChange={(event) =>

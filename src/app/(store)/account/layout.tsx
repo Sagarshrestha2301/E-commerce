@@ -9,7 +9,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   if (!auth) redirect("/login?next=/account");
   return (
     <div className="shell grid gap-10 pb-24 pt-10 md:grid-cols-[220px_1fr]">
-      <aside className="lg:sticky lg:top-28 lg:h-fit">
+      <aside aria-label="Account details and navigation" className="lg:sticky lg:top-28 lg:h-fit">
         <p className="eyebrow">My account</p>
         <p className="mt-4 font-display text-2xl">{auth.displayName ?? auth.phone}</p>
         <p className="text-[11px] text-[var(--muted)]">{auth.phone}</p>

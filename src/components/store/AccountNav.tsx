@@ -14,6 +14,10 @@ const links = [
   ["/account/notifications", "Notifications"]
 ];
 
+function isCurrent(pathname: string, href: string) {
+  return pathname === href || (href !== "/account" && pathname.startsWith(`${href}/`));
+}
+
 export function AccountNav({ isStaff }: { isStaff: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -26,38 +30,47 @@ export function AccountNav({ isStaff }: { isStaff: boolean }) {
   }
 
   return (
-    <nav aria-label="Account" className="space-y-1 text-sm">
-      {links.map(([href, label]) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={
-            pathname === href || (href !== "/account" && pathname.startsWith(href))
-              ? "page"
-              : undefined
-          }
-          className={`block border-l-2 px-3 py-2 ${
-            pathname === href || (href !== "/account" && pathname.startsWith(href))
-              ? "border-[var(--accent)] bg-[var(--surface)]"
-              : "border-transparent text-[var(--muted)] hover:text-ink"
-          }`}
-        >
-          {label}
-        </Link>
-      ))}
-      {isStaff ? (
-        <Link href="/admin" className="block border-l-2 border-transparent px-3 py-2 text-[var(--muted)] hover:text-ink">
-          Admin dashboard
-        </Link>
-      ) : null}
-      <button
-        type="button"
-        onClick={() => startTransition(signOut)}
-        disabled={pending}
-        className="block w-full border-l-2 border-transparent px-3 py-2 text-left text-[var(--muted)] hover:text-ink"
-      >
-        {pending ? "Signing out…" : "Sign out"}
-      </button>
+    <nav aria-label="Account" className="text-sm">
+      <ul className="flex flex-wrap gap-x-1 md:block">
+        {links.map(([href, label]) => {
+          const current = isCurrent(pathname, href);
+          return (
+            <li key={href} className="shrink-0">
+              <Link
+                href={href}
+                aria-current={current ? "page" : undefined}
+                className={`flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 md:border-b-0 md:border-l-2 ${
+                  current
+                    ? "border-[var(--accent)] bg-[var(--surface)]"
+                    : "border-transparent text-[var(--muted)] hover:text-ink"
+                }`}
+              >
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+        {isStaff ? (
+          <li className="shrink-0">
+            <Link
+              href="/admin"
+              className="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-[var(--muted)] hover:text-ink md:border-b-0 md:border-l-2"
+            >
+              Admin dashboard
+            </Link>
+          </li>
+        ) : null}
+        <li className="shrink-0">
+          <button
+            type="button"
+            onClick={() => startTransition(signOut)}
+            disabled={pending}
+            className="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent px-3 text-left text-[var(--muted)] hover:text-ink md:w-full md:border-b-0 md:border-l-2"
+          >
+            {pending ? "Signing out…" : "Sign out"}
+          </button>
+        </li>
+      </ul>
     </nav>
   );
 }

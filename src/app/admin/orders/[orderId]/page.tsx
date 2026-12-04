@@ -20,7 +20,10 @@ export default async function AdminOrderDetailPage({
 
   return (
     <div>
-      <Link href="/admin/orders" className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline">
+      <Link
+        href="/admin/orders"
+        className="inline-flex min-h-11 items-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+      >
         ← All orders
       </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
@@ -42,21 +45,38 @@ export default async function AdminOrderDetailPage({
           Packing slip
         </Link>
         {order.status === "pending" ? (
-          <AdminActionButton endpoint={`/api/v1/admin/orders/${order.id}/confirm`} label="Confirm order" />
+          <AdminActionButton
+            endpoint={`/api/v1/admin/orders/${order.id}/confirm`}
+            label="Confirm order"
+            ariaLabel={`Confirm order ${order.orderNumber}`}
+          />
         ) : null}
         {order.status === "confirmed" ? (
-          <AdminActionButton endpoint={`/api/v1/admin/orders/${order.id}/start-processing`} label="Start processing" />
+          <AdminActionButton
+            endpoint={`/api/v1/admin/orders/${order.id}/start-processing`}
+            label="Start processing"
+            ariaLabel={`Start processing order ${order.orderNumber}`}
+          />
         ) : null}
         {order.status === "processing" ? (
-          <AdminActionButton endpoint={`/api/v1/admin/orders/${order.id}/mark-packed`} label="Mark packed" />
+          <AdminActionButton
+            endpoint={`/api/v1/admin/orders/${order.id}/mark-packed`}
+            label="Mark packed"
+            ariaLabel={`Mark order ${order.orderNumber} packed`}
+          />
         ) : null}
         {order.status === "packed" ? (
-          <AdminActionButton endpoint={`/api/v1/admin/orders/${order.id}/ready-for-dispatch`} label="Ready for dispatch" />
+          <AdminActionButton
+            endpoint={`/api/v1/admin/orders/${order.id}/ready-for-dispatch`}
+            label="Ready for dispatch"
+            ariaLabel={`Mark order ${order.orderNumber} ready for dispatch`}
+          />
         ) : null}
         {!["cancelled", "delivered", "completed", "returned"].includes(order.status) ? (
           <AdminActionButton
             endpoint={`/api/v1/admin/orders/${order.id}/cancel`}
             label="Cancel order"
+            ariaLabel={`Cancel order ${order.orderNumber}`}
             variant="danger"
             fields={[{ name: "reason", label: "Cancellation reason", type: "textarea", required: true }]}
             confirmText="Cancel this order and release its stock?"
@@ -86,20 +106,34 @@ export default async function AdminOrderDetailPage({
         <div className="space-y-6">
           <section className="card p-5">
             <h2 className="text-lg">Items</h2>
-            <table className="table mt-2">
-              <thead><tr><th>Product</th><th>Options</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
-              <tbody>
-                {order.items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.productName}<br /><span className="text-[10px] text-[var(--muted)]">{item.sku}</span></td>
-                    <td>{[item.size, item.color].filter(Boolean).join(" / ") || "—"}</td>
-                    <td>{item.quantity}</td>
-                    <td>{item.unitPrice}</td>
-                    <td>{item.lineTotal}</td>
+            <div className="overflow-x-auto">
+              <table className="table mt-2">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Options</th>
+                    <th scope="col">Qty</th>
+                    <th scope="col">Unit</th>
+                    <th scope="col">Total</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {order.items.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        {item.productName}
+                        <br />
+                        <span className="text-[10px] text-[var(--muted)]">{item.sku}</span>
+                      </td>
+                      <td>{[item.size, item.color].filter(Boolean).join(" / ") || "—"}</td>
+                      <td>{item.quantity}</td>
+                      <td>{item.unitPrice}</td>
+                      <td>{item.lineTotal}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section className="card p-5">
@@ -132,6 +166,7 @@ export default async function AdminOrderDetailPage({
                   <AdminActionButton
                     endpoint={`/api/v1/admin/shipments/${shipment.id}/book`}
                     label="Record booking"
+                    ariaLabel={`Record courier booking for order ${order.orderNumber}`}
                     fields={[{ name: "trackingNumber", label: "Tracking number" }]}
                   />
                 ) : null}
@@ -139,6 +174,7 @@ export default async function AdminOrderDetailPage({
                   <AdminActionButton
                     endpoint={`/api/v1/admin/shipments/${shipment.id}/handover`}
                     label="Handover to courier"
+                    ariaLabel={`Hand order ${order.orderNumber} over to the courier`}
                     variant="primary"
                     confirmText="Consume reserved stock and mark the order shipped?"
                   />
@@ -149,12 +185,14 @@ export default async function AdminOrderDetailPage({
                     <AdminActionButton
                       endpoint={`/api/v1/admin/shipments/${shipment.id}/delivery-attempts`}
                       label="Mark delivered"
+                      ariaLabel={`Mark order ${order.orderNumber} delivered`}
                       body={{ outcome: "delivered" }}
                       confirmText="Confirm delivery and collect any COD payment?"
                     />
                     <AdminActionButton
                       endpoint={`/api/v1/admin/shipments/${shipment.id}/delivery-attempts`}
                       label="Failed attempt"
+                      ariaLabel={`Record a failed delivery attempt for order ${order.orderNumber}`}
                       fields={[{ name: "failureReason", label: "Failure reason", type: "textarea", required: true }]}
                       body={{ outcome: "failed" }}
                       variant="danger"

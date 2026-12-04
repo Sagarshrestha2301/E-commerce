@@ -76,6 +76,12 @@ export async function listNotifications(userId: bigint) {
   }));
 }
 
+export async function countUnreadNewOrderAlerts(userId: bigint) {
+  return prisma.notification.count({
+    where: { userId, type: "order.new", readAt: null }
+  });
+}
+
 export async function markNotificationRead(userId: bigint, publicId: string) {
   const updated = await prisma.notification.updateMany({
     where: { publicId, userId, readAt: null },

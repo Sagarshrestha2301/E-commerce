@@ -27,7 +27,12 @@ export default async function EditProductPage({
 
   return (
     <div>
-      <Link href="/admin/products" className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline">← All products</Link>
+      <Link
+        href="/admin/products"
+        className="inline-flex min-h-11 items-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+      >
+        ← All products
+      </Link>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-3xl">{product.name}</h1>
@@ -37,16 +42,29 @@ export default async function EditProductPage({
         </div>
         <div className="flex flex-wrap gap-2">
           {product.status !== "active" ? (
-            <AdminActionButton endpoint={`/api/v1/admin/products/${product.publicId}/publish`} label="Publish" variant="primary" />
+            <AdminActionButton
+              endpoint={`/api/v1/admin/products/${product.publicId}/publish`}
+              label="Publish"
+              ariaLabel={`Publish ${product.name}`}
+              variant="primary"
+            />
           ) : (
             <AdminActionButton
               endpoint={`/api/v1/admin/products/${product.publicId}/archive`}
               label="Archive"
+              ariaLabel={`Archive ${product.name}`}
               variant="danger"
               confirmText="Archive this product? It will be removed from the public catalog."
             />
           )}
-          <Link href={`/product/${product.slug}`} className="btn btn-outline" target="_blank">View storefront</Link>
+          <Link
+            href={`/product/${product.slug}`}
+            className="btn btn-outline"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View storefront<span className="sr-only"> (opens in a new tab)</span>
+          </Link>
         </div>
       </div>
 
@@ -81,7 +99,16 @@ export default async function EditProductPage({
         <h2 className="text-2xl">Variants &amp; stock</h2>
         <div className="mt-3 overflow-x-auto card">
           <table className="table">
-            <thead><tr><th>SKU</th><th>Options</th><th>Price</th><th>On hand</th><th>Reserved</th><th>Active</th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col">SKU</th>
+                <th scope="col">Options</th>
+                <th scope="col">Price</th>
+                <th scope="col">On hand</th>
+                <th scope="col">Reserved</th>
+                <th scope="col">Active</th>
+              </tr>
+            </thead>
             <tbody>
               {product.variants.map((variant) => (
                 <tr key={variant.publicId}>
@@ -93,6 +120,13 @@ export default async function EditProductPage({
                   <td>{variant.isActive ? "Yes" : "No"}</td>
                 </tr>
               ))}
+              {!product.variants.length ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-[var(--muted)]">
+                    No variants yet. Add one below before publishing.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
@@ -126,6 +160,7 @@ export default async function EditProductPage({
           <AdminActionButton
             endpoint={`/api/v1/admin/products/${product.publicId}/images`}
             label="Attach image metadata"
+            ariaLabel={`Attach image metadata to ${product.name}`}
             fields={[
               { name: "storageKey", label: "Storage key", required: true, placeholder: "products/name.jpg" },
               { name: "imageUrl", label: "Public URL (optional)", placeholder: "/images/products/name.jpg" },

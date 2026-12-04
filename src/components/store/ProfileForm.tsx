@@ -17,7 +17,8 @@ export function ProfileForm() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
@@ -28,23 +29,26 @@ export function ProfileForm() {
         setDisplayName(result.data.displayName ?? "");
         setEmail(result.data.email ?? "");
       })
-      .catch((error) => setMessage(error instanceof Error ? error.message : "Could not load profile"));
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "We could not load your profile. Refresh to try again.")
+      );
   }, []);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setMessage(null);
+    setNotice(null);
+    setError(null);
     try {
       const result = await apiFetch<{ data: Profile }>("/api/v1/users/me", {
         method: "PATCH",
         body: JSON.stringify({ displayName: displayName || null, email: email || null })
       });
       setProfile(result.data);
-      setMessage("Profile updated.");
+      setNotice("Profile updated.");
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save the profile");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not save your profile. Try again.");
     } finally {
       setBusy(false);
     }
@@ -52,20 +56,25 @@ export function ProfileForm() {
 
   async function deactivate() {
     setBusy(true);
+    setError(null);
     try {
       await apiFetch("/api/v1/users/me/deactivation", { method: "POST" });
       router.push("/");
       router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not deactivate the account");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not deactivate your account. Try again.");
       setBusy(false);
     }
   }
 
   if (!profile)
-    return (
+    return error ? (
+      <p role="alert" className="text-sm text-[var(--danger)]">
+        {error}
+      </p>
+    ) : (
       <p role="status" className="text-sm text-[var(--muted)]">
-        {message ?? "Loading profile…"}
+        Loading profile…
       </p>
     );
 
@@ -73,10 +82,12 @@ export function ProfileForm() {
     <div className="space-y-8">
       <form onSubmit={save} className="card max-w-xl space-y-4 p-5">
         <div>
-          <label className="label">Mobile number</label>
-          <input className="input bg-[var(--surface)]" value={profile.phone} disabled />
-          <p className="mt-1 text-[10px] text-[var(--muted)]">
-            The mobile number is used for sign-in and order updates.
+          <label className="label" htmlFor="profile-phone">
+            Mobile number
+          </label>
+          <input id="profile-phone" className="input bg-[var(--surface)]" value={profile.phone} disabled />
+          <p id="profile-phone-hint" className="mt-1 text-[11px] text-[var(--muted)]">
+            Used for sign-in and order updates. Contact us if it needs to change.
           </p>
         </div>
         <div>
@@ -100,8 +111,21 @@ export function ProfileForm() {
             placeholder="you@example.com"
           />
         </div>
-        {message ? <p className="text-xs text-[var(--muted)]">{message}</p> : null}
-        <button type="submit" className="btn" disabled={busy}>{busy ? "Saving…" : "Save changes"}</button>
+        <div aria-live="polite">
+          {notice ? (
+            <p role="status" className="text-xs text-[var(--muted)]">
+              {notice}
+            </p>
+          ) : null}
+        </div>
+        {error ? (
+          <p role="alert" className="text-xs text-[var(--danger)]">
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="btn" disabled={busy}>
+          {busy ? "Saving…" : "Save changes"}
+        </button>
       </form>
 
       <div className="max-w-xl border border-[var(--danger)] p-5">

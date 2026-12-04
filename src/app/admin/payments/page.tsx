@@ -25,15 +25,31 @@ export default async function AdminPaymentsPage({
             Captured value is distinct from placed order value. Refund completion is authoritative.
           </p>
         </div>
-        <form method="get" className="flex gap-2">
-          <input name="q" defaultValue={q ?? ""} placeholder="Order or provider ref" className="input !w-48" />
-          <select name="method" defaultValue={method ?? ""} className="select !w-auto">
+        <form method="get" className="flex flex-wrap gap-2">
+          <input
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder="Order or provider ref"
+            aria-label="Search payments by order number or provider reference"
+            className="input !w-48"
+          />
+          <select
+            name="method"
+            defaultValue={method ?? ""}
+            className="select !w-auto"
+            aria-label="Filter by payment method"
+          >
             <option value="">All methods</option>
             <option value="cod">COD</option>
             <option value="esewa">eSewa</option>
             <option value="khalti">Khalti</option>
           </select>
-          <select name="status" defaultValue={status ?? ""} className="select !w-auto">
+          <select
+            name="status"
+            defaultValue={status ?? ""}
+            className="select !w-auto"
+            aria-label="Filter by payment status"
+          >
             <option value="">All statuses</option>
             {["pending", "paid", "failed", "partially_refunded", "refunded", "cancelled"].map((value) => (
               <option key={value} value={value}>{value}</option>
@@ -54,12 +70,15 @@ export default async function AdminPaymentsPage({
                 <td className="uppercase">{payment.method}</td>
                 <td>{formatPaisa(payment.amountPaisa)}</td>
                 <td><span className="badge">{payment.status.replace(/_/g, " ")}</span></td>
-                <td className="max-w-40 truncate text-[10px]">{payment.providerReference ?? "—"}</td>
+                <td className="max-w-40 truncate text-[10px]" title={payment.providerReference ?? undefined}>
+                  {payment.providerReference ?? "—"}
+                </td>
                 <td>
                   {["paid", "partially_refunded"].includes(payment.status) ? (
                     <AdminActionButton
                       endpoint={`/api/v1/admin/payments/${payment.publicId}/refunds`}
                       label="Refund"
+                      ariaLabel={`Refund payment for order ${payment.order.orderNumber}`}
                       variant="danger"
                       idempotent
                       fields={[
@@ -84,6 +103,13 @@ export default async function AdminPaymentsPage({
                 </td>
               </tr>
             ))}
+            {!payments.length ? (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-[var(--muted)]">
+                  No payments match these filters.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

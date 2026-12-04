@@ -25,21 +25,23 @@ export default async function AccountOverviewPage() {
         Hello{profile.displayName ? `, ${profile.displayName.split(" ")[0]}` : ""}.
       </h1>
 
-      <dl className="mt-9 grid grid-cols-3 divide-x divide-line border-y border-line">
+      <dl className="mt-9 divide-y divide-line border-y border-line sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {stats.map(([label, value, href, linkLabel], index) => (
-          <div key={label} className={`py-5 ${index === 0 ? "pr-4" : "px-4"}`}>
+          <div key={label} className={`py-5 sm:px-4 ${index === 0 ? "sm:pl-0" : ""}`}>
             <dt className="text-[11px] leading-4 text-[var(--muted)]">{label}</dt>
             <dd className="mt-2 font-display text-[2rem] leading-none tabular-nums">{value}</dd>
-            <Link href={href} className="link-underline mt-2 inline-block text-[11.5px]">
-              {linkLabel}
-            </Link>
+            <dd className="mt-1">
+              <Link href={href} className="link-underline tap text-[12px]">
+                {linkLabel}
+              </Link>
+            </dd>
           </div>
         ))}
       </dl>
 
       <div className="mt-11 flex items-baseline justify-between border-b border-line pb-3">
         <h2 className="text-xl">Recent orders</h2>
-        <Link href="/account/orders" className="link-underline text-[12px]">
+        <Link href="/account/orders" className="link-underline tap text-[12px]">
           All orders
         </Link>
       </div>
@@ -77,13 +79,13 @@ export default async function AccountOverviewPage() {
       )}
 
       <div className="mt-10 grid gap-3 border-t border-line pt-6 text-[12.5px] sm:grid-cols-3">
-        <Link href="/policies/returns-exchanges" className="link-underline w-fit">
+        <Link href="/policies/returns-exchanges" className="link-underline tap w-fit">
           Returns &amp; exchanges
         </Link>
-        <Link href="/policies/shipping" className="link-underline w-fit">
+        <Link href="/policies/shipping" className="link-underline tap w-fit">
           Shipping information
         </Link>
-        <Link href="/complaint" className="link-underline w-fit">
+        <Link href="/complaint" className="link-underline tap w-fit">
           Raise a complaint
         </Link>
       </div>

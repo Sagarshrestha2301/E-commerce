@@ -60,14 +60,16 @@ export default async function ProductPage({
 
   return (
     <div className="shell pb-24 pt-8 md:pt-10">
-      <nav className="mb-8 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--muted)]">
+      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--muted)]">
         <Link href="/" className="hover:text-ink">Home</Link>
-        <span className="text-[var(--line-strong)]">/</span>
-        <Link href={`/shop/${product.categories[0]?.slug ?? ""}`}>
+        <span aria-hidden="true" className="text-[var(--line-strong)]">/</span>
+        <Link href={`/shop/${product.categories[0]?.slug ?? ""}`} className="hover:text-ink">
           {product.categories[0]?.name ?? "Shop"}
         </Link>
-        <span className="text-[var(--line-strong)]">/</span>
-        <span className="text-[var(--foreground)]">{product.name}</span>
+        <span aria-hidden="true" className="text-[var(--line-strong)]">/</span>
+        <span aria-current="page" className="text-[var(--foreground)]">
+          {product.name}
+        </span>
       </nav>
 
       <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
@@ -103,7 +105,7 @@ export default async function ProductPage({
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-2 text-[12px] text-[var(--muted)] underline decoration-line underline-offset-4 transition-colors hover:text-ink"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 text-[12px] text-[var(--muted)] underline decoration-line underline-offset-4 transition-colors hover:text-ink"
           >
             <WhatsAppIcon className="h-[15px] w-[15px]" />
             Order this on WhatsApp
@@ -116,7 +118,7 @@ export default async function ProductPage({
           </ul>
 
           <div className="mt-8 space-y-3 border-t border-line pt-6 text-sm">
-            <details className="group">
+            <details className="group" open>
               <summary className="flex cursor-pointer items-center justify-between py-3">
                 <span className="text-[13px]">Details &amp; fabric</span>
                 <span className="text-[var(--muted)] group-open:hidden">+</span>
@@ -170,7 +172,17 @@ export default async function ProductPage({
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {reviews.map((review) => (
               <article key={review.publicId} className="card p-5">
-                <p className="text-sm tracking-[0.2em]">{"★".repeat(review.rating)}<span className="text-[var(--line-strong)]">{"★".repeat(5 - review.rating)}</span></p>
+                <p
+                  className="text-sm tracking-[0.2em]"
+                  aria-label={`Rated ${review.rating} out of 5`}
+                >
+                  <span aria-hidden="true">
+                    {"★".repeat(review.rating)}
+                    <span className="text-[var(--line-strong)]">
+                      {"★".repeat(5 - review.rating)}
+                    </span>
+                  </span>
+                </p>
                 {review.title ? <p className="mt-2 text-sm">{review.title}</p> : null}
                 {review.body ? <p className="mt-2 text-[13px] leading-6 text-[var(--muted)]">{review.body}</p> : null}
                 <p className="mt-3 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">

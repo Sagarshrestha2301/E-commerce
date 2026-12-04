@@ -21,10 +21,16 @@ export default async function OrderDetailPage({
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link href="/account/orders" className="text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline">
+          <Link
+            href="/account/orders"
+            className="tap text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+          >
             ← All orders
           </Link>
-          <h1 className="mt-2 text-3xl">{order.orderNumber}</h1>
+          <h1 className="mt-2 text-3xl">
+            <span className="sr-only">Order </span>
+            {order.orderNumber}
+          </h1>
           <p className="mt-1 text-[11px] text-[var(--muted)]">
             Placed {new Date(order.placedAt).toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short" })}
           </p>
@@ -51,11 +57,11 @@ export default async function OrderDetailPage({
                 <div className="flex justify-between gap-3 text-sm">
                   <div>
                     <p>{item.productName}</p>
-                    <p className="mt-0.5 text-[11px] text-[var(--muted)]">
+                    <p className="mt-0.5 text-[11.5px] text-[var(--muted)]">
                       {[item.size, item.color].filter(Boolean).join(" · ")} · Qty {item.quantity} · SKU {item.sku}
                     </p>
                   </div>
-                  <p>{item.lineTotal}</p>
+                  <p className="shrink-0 tabular-nums">{item.lineTotal}</p>
                 </div>
                 {order.status === "delivered" || order.status === "completed" ? (
                   <ReviewForm orderItemId={item.id} productName={item.productName} />
@@ -83,10 +89,10 @@ export default async function OrderDetailPage({
               <h2 className="text-xl">Shipment</h2>
               <p className="mt-2 text-sm">
                 {order.shipment.courier} · {order.shipment.status.replace(/_/g, " ")}
-                {order.shipment.trackingNumber ? ` · ${order.shipment.trackingNumber}` : ""}
+                                  {order.shipment.trackingNumber ? ` · ${order.shipment.trackingNumber}` : ""}
               </p>
               {order.shipment.events.length ? (
-                <ul className="mt-3 space-y-1 text-[11px] text-[var(--muted)]">
+                <ul className="mt-3 space-y-1 text-[11.5px] text-[var(--muted)]">
                   {order.shipment.events.map((event, index) => (
                     <li key={index}>
                       {new Date(event.occurredAt).toLocaleDateString("en-NP", { dateStyle: "medium" })} ·{" "}

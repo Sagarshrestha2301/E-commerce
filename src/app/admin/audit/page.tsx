@@ -27,6 +27,7 @@ export default async function AdminAuditPage() {
           <AdminActionButton
             endpoint="/api/v1/admin/audit-logs/purge"
             label="Purge expired now"
+            variant="danger"
             confirmText={`This permanently deletes audit entries older than ${retentionDays} days. Recent entries are always kept.`}
             onSuccess="Expired audit entries removed"
           />

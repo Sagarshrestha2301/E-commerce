@@ -35,6 +35,7 @@ export default async function AdminComplaintsPage() {
                   <AdminActionButton
                     endpoint={`/api/v1/admin/complaints/${complaint.publicId}/resolve`}
                     label="Resolve"
+                    ariaLabel={`Resolve the complaint “${complaint.subject}”`}
                     variant="primary"
                     fields={[{ name: "resolutionNote", label: "Resolution note", type: "textarea", required: true }]}
                   />

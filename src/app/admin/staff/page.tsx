@@ -34,6 +34,7 @@ export default async function AdminStaffPage() {
                     <AdminActionButton
                       endpoint={`/api/v1/admin/staff/${member.publicId}/deactivate`}
                       label="Deactivate"
+                      ariaLabel={`Deactivate ${member.displayName ?? member.phone}`}
                       variant="danger"
                       confirmText="Deactivate this account and sign it out everywhere?"
                     />

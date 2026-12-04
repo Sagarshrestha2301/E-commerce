@@ -1,7 +1,18 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { Client, closeDb, login, loginOwner, sql, sqlOne, uniquePhone } from "./helpers";
+import {
+  Client,
+  addToCart,
+  closeDb,
+  createAddress,
+  login,
+  loginOwner,
+  seedVariant,
+  sql,
+  sqlOne,
+  uniquePhone
+} from "./helpers";
 
 after(closeDb);
 
@@ -212,6 +223,80 @@ test("order board renders the same authorised data as the table view", async () 
   const customer = await login();
   const denied = await customer.client.get("/admin/orders?view=board");
   assert.doesNotMatch(String(denied.body), /Orders by stage/);
+});
+
+test("a new order alerts staff and appears on the dashboard until read", async () => {
+  const owner = await loginOwner();
+  const customer = await login();
+  const variant = await seedVariant();
+  const address = await createAddress(customer.client);
+  assert.equal((await addToCart(customer.client, variant.variantId, 1)).status, 200);
+  const placed = await customer.client.post(
+    "/api/v1/checkout/orders",
+    { addressId: address.id, paymentMethod: "cod", termsAccepted: true },
+    { "idempotency-key": `new-order-alert-${Date.now()}-${Math.random().toString(36).slice(2)}` }
+  );
+  assert.equal(placed.status, 201, JSON.stringify(placed.body));
+  const orderId = placed.body.data.orderId as string;
+
+  const alerts = await owner.client.get("/api/v1/notifications");
+  assert.equal(alerts.status, 200);
+  const alert = alerts.body.data.find(
+    (item: { type: string; data: { orderId?: string } | null }) =>
+      item.type === "order.new" && item.data?.orderId === orderId
+  );
+  assert.ok(alert, "a staff member with order access should be notified");
+  assert.equal(alert.read, false);
+
+  const unread = await sqlOne<{ count: string }>(
+    `SELECT COUNT(*)::text AS count
+       FROM notifications n
+       JOIN users u ON u.id = n.user_id
+      WHERE u.public_id = $1 AND n.type = 'order.new' AND n.read_at IS NULL`,
+    [owner.publicId]
+  );
+  const adminPage = await owner.client.get("/admin");
+  assert.equal(adminPage.status, 200);
+  assert.ok(
+    String(adminPage.body).includes(`aria-label="${unread?.count} unread new`),
+    "the navigation should badge the unread new-order count"
+  );
+
+  const before = await owner.client.get("/api/v1/admin/dashboard/summary");
+  assert.equal(before.status, 200, JSON.stringify(before.body));
+  assert.ok(before.body.data.unreadNewOrders >= 1);
+  assert.ok(
+    before.body.data.newOrderAlerts.some(
+      (item: { data: { orderId?: string } | null }) => item.data?.orderId === orderId
+    )
+  );
+
+  const marked = await owner.client.post(`/api/v1/notifications/${alert.id}/read`, {});
+  assert.equal(marked.status, 200, JSON.stringify(marked.body));
+  assert.equal(marked.body.data.updated, 1);
+
+  const after = await owner.client.get("/api/v1/admin/dashboard/summary");
+  assert.equal(after.status, 200);
+  assert.ok(
+    !after.body.data.newOrderAlerts.some(
+      (item: { data: { orderId?: string } | null }) => item.data?.orderId === orderId
+    ),
+    "a read alert drops off the dashboard"
+  );
+
+  const afterUnread = await sqlOne<{ count: string }>(
+    `SELECT COUNT(*)::text AS count
+       FROM notifications n
+       JOIN users u ON u.id = n.user_id
+      WHERE u.public_id = $1 AND n.type = 'order.new' AND n.read_at IS NULL`,
+    [owner.publicId]
+  );
+  const afterPage = await owner.client.get("/admin");
+  if (Number(afterUnread?.count) > 0) {
+    assert.ok(String(afterPage.body).includes(`aria-label="${afterUnread?.count} unread new`));
+  } else {
+    assert.ok(!String(afterPage.body).includes("unread new"));
+  }
 });
 
 test("audit retention deletes only entries beyond the configured window", async () => {

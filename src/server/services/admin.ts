@@ -427,7 +427,7 @@ export async function listAdminCategories() {
   });
 }
 
-export async function dashboardSummary() {
+export async function dashboardSummary(viewerId?: bigint) {
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -522,6 +522,27 @@ export async function dashboardSummary() {
   const orders30 = salesTrend.reduce((sum, row) => sum + row.orders, 0);
   const refund30Paisa = Number(refunds30._sum.amountPaisa ?? 0);
 
+  const unreadNewOrders = viewerId
+    ? await prisma.notification.count({
+        where: { userId: viewerId, type: "order.new", readAt: null }
+      })
+    : 0;
+  const newOrderAlerts = viewerId
+    ? (
+        await prisma.notification.findMany({
+          where: { userId: viewerId, type: "order.new", readAt: null },
+          orderBy: { createdAt: "desc" },
+          take: 5
+        })
+      ).map((alert) => ({
+        id: alert.publicId,
+        title: alert.title,
+        body: alert.body,
+        data: alert.data,
+        createdAt: alert.createdAt.toISOString()
+      }))
+    : [];
+
   return {
     ordersToday,
     revenueMonthPaisa: Number(revenueMonth._sum.grandTotalPaisa ?? 0),
@@ -540,7 +561,9 @@ export async function dashboardSummary() {
     orders30,
     salesTrend,
     lowStockItems: lowStockRows,
-    pendingOrderList: pendingList
+    pendingOrderList: pendingList,
+    unreadNewOrders,
+    newOrderAlerts
   };
 }
 

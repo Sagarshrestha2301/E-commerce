@@ -39,8 +39,11 @@ export default async function AdminReviewsPage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-sm">
-                  {"★".repeat(review.rating)}
-                  <span className="text-[var(--line)]">{"★".repeat(5 - review.rating)}</span>{" "}
+                  <span aria-hidden="true">{"★".repeat(review.rating)}</span>
+                  <span aria-hidden="true" className="text-[var(--line)]">
+                    {"★".repeat(5 - review.rating)}
+                  </span>{" "}
+                  <span className="sr-only">Rated {review.rating} out of 5. </span>
                   {review.title ?? ""}
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--muted)]">
@@ -51,10 +54,20 @@ export default async function AdminReviewsPage({
               <div className="flex items-center gap-2">
                 <span className="badge">{review.status}</span>
                 {review.status !== "published" ? (
-                  <AdminActionButton endpoint={`/api/v1/admin/reviews/${review.publicId}/publish`} label="Publish" variant="primary" />
+                  <AdminActionButton
+                    endpoint={`/api/v1/admin/reviews/${review.publicId}/publish`}
+                    label="Publish"
+                    ariaLabel={`Publish the review of ${review.product.name} by ${review.user.displayName ?? review.user.phone}`}
+                    variant="primary"
+                  />
                 ) : null}
                 {review.status !== "rejected" ? (
-                  <AdminActionButton endpoint={`/api/v1/admin/reviews/${review.publicId}/reject`} label="Reject" variant="danger" />
+                  <AdminActionButton
+                    endpoint={`/api/v1/admin/reviews/${review.publicId}/reject`}
+                    label="Reject"
+                    ariaLabel={`Reject the review of ${review.product.name} by ${review.user.displayName ?? review.user.phone}`}
+                    variant="danger"
+                  />
                 ) : null}
               </div>
             </div>

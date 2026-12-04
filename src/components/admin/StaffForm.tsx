@@ -34,8 +34,11 @@ export function StaffForm({ roles }: { roles: Array<{ code: string; name: string
   return (
     <form onSubmit={submit} className="grid gap-3 border border-[var(--line)] bg-[var(--card)] p-4 sm:grid-cols-3">
       <div>
-        <label className="label">Phone</label>
+        <label className="label" htmlFor="staff-phone">
+          Phone
+        </label>
         <input
+          id="staff-phone"
           className="input"
           required
           inputMode="tel"
@@ -46,14 +49,23 @@ export function StaffForm({ roles }: { roles: Array<{ code: string; name: string
         />
       </div>
       <div>
-        <label className="label">Display name</label>
-        <input className="input" required value={values.displayName} onChange={(event) => setValues((c) => ({ ...c, displayName: event.target.value }))} />
+        <label className="label" htmlFor="staff-name">
+          Display name
+        </label>
+        <input
+          id="staff-name"
+          className="input"
+          required
+          autoComplete="off"
+          value={values.displayName}
+          onChange={(event) => setValues((c) => ({ ...c, displayName: event.target.value }))}
+        />
       </div>
       <div>
-        <label className="label">Roles</label>
+        <span className="label">Roles</span>
         <div className="flex flex-wrap gap-2">
           {roles.map((role) => (
-            <label key={role.code} className="flex items-center gap-1 text-xs">
+            <label key={role.code} className="flex min-h-11 items-center gap-1 text-xs">
               <input
                 type="checkbox"
                 checked={values.roleCodes.includes(role.code)}
@@ -71,8 +83,16 @@ export function StaffForm({ roles }: { roles: Array<{ code: string; name: string
           ))}
         </div>
       </div>
-      {error ? <p className="text-xs text-[var(--danger)] sm:col-span-3">{error}</p> : null}
-      {success ? <p className="text-xs text-[var(--success)] sm:col-span-3">{success}</p> : null}
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--danger)] sm:col-span-3">
+          {error}
+        </p>
+      ) : null}
+      {success ? (
+        <p role="status" className="text-xs text-[var(--success)] sm:col-span-3">
+          {success}
+        </p>
+      ) : null}
       <div className="sm:col-span-3">
         <button type="submit" className="btn" disabled={busy || !values.roleCodes.length}>
           {busy ? "Creating…" : "Create staff access"}

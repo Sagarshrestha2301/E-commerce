@@ -129,11 +129,36 @@ kept at or above 4.5:1.
 - The only gradient is a functional scrim behind hero text.
 - Focus rings are indigo on paper and paper on ink; a skip link is present.
 
+## Accessibility details in this build
+
+- Every icon control and purchase control (bag, search, wishlist, colour, size,
+  quantity, remove) has at least a 44x44px hit area.
+- Footer links are 44px rows. Small text on dark bands and placeholder text
+  were raised to meet the 4.5:1 contrast minimum.
+- Async feedback is announced: add-to-bag confirmation and cart or checkout
+  errors use live regions or alert roles.
+- Out-of-stock sizes stay focusable and announce their state instead of being
+  silently removed from the keyboard order.
+- The product details panel is open by default so the size and measurements
+  link points at visible content, and review stars expose a text rating.
+
 ## Admin
 
 The admin moves from a dark sidebar to a paper sidebar with ink text and an
 indigo active rule, so dense operational screens stay readable. The dashboard
 drops six identical cards for ruled statistic columns and plain tables.
+
+- Every admin form control is bound to a real label, with hints for slugs,
+  discount caps and usage limits. Errors use alert roles, successes use status
+  roles, and row actions carry the order number, SKU or customer name in their
+  accessible name so repeated "Adjust", "Refund" and "Publish" buttons stay
+  distinguishable.
+- The orders table/board switch is a labelled navigation with `aria-current`,
+  not a tablist, because it changes the URL. The board is a named region with
+  one labelled section per stage.
+- Icon-free text links in dense tables keep a 44px hit area, and outline and
+  ghost buttons use the indigo focus ring so the indicator stays visible on
+  paper.
 
 ## References in code
 

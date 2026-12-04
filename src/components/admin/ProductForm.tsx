@@ -121,7 +121,18 @@ export function ProductForm({
           </div>
           <div>
             <label className="label" htmlFor="p-slug">URL slug</label>
-            <input id="p-slug" className="input" required pattern="[a-z0-9-]+" value={values.slug} onChange={(event) => set("slug", event.target.value)} />
+            <input
+              id="p-slug"
+              className="input"
+              required
+              pattern="[a-z0-9-]+"
+              aria-describedby="p-slug-hint"
+              value={values.slug}
+              onChange={(event) => set("slug", event.target.value)}
+            />
+            <p id="p-slug-hint" className="mt-1 text-[10px] text-[var(--muted)]">
+              Lowercase letters, numbers and hyphens. This is the public product URL.
+            </p>
           </div>
           <div>
             <label className="label" htmlFor="p-short">Short description</label>
@@ -183,7 +194,7 @@ export function ProductForm({
         <section className="card space-y-2 p-5">
           <h2 className="text-lg">Categories</h2>
           {categories.map((category) => (
-            <label key={category.id} className="flex items-center gap-2 text-sm">
+            <label key={category.id} className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={values.categoryIds.includes(category.id)}
@@ -197,7 +208,7 @@ export function ProductForm({
         <section className="card space-y-2 p-5">
           <h2 className="text-lg">Audiences</h2>
           {audiences.map((audience) => (
-            <label key={audience.code} className="flex items-center gap-2 text-sm">
+            <label key={audience.code} className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
                 checked={values.audienceCodes.includes(audience.code)}
@@ -208,10 +219,21 @@ export function ProductForm({
           ))}
         </section>
 
-        {error ? <p className="border border-[var(--danger)] px-3 py-2 text-xs text-[var(--danger)]">{error}</p> : null}
-        <button type="submit" className="btn w-full" disabled={busy}>
+        {error ? (
+          <p
+            role="alert"
+            className="border border-[var(--danger)] px-3 py-2 text-xs text-[var(--danger)]"
+          >
+            {error}
+          </p>
+        ) : null}
+        <button type="submit" className="btn w-full" disabled={busy} aria-busy={busy || undefined}>
           {busy ? "Saving…" : productId ? "Save product" : "Create product"}
         </button>
+        <p className="text-[10px] leading-4 text-[var(--muted)]">
+          Saving applies the changes immediately. Publishing still needs at least one in-stock
+          variant.
+        </p>
       </aside>
     </form>
   );

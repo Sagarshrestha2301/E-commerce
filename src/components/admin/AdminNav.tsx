@@ -23,7 +23,13 @@ const links: Array<[string, string, string]> = [
   ["/admin/audit", "Audit log", "audit.read"]
 ];
 
-export function AdminNav({ permissions }: { permissions: string[] }) {
+export function AdminNav({
+  permissions,
+  newOrderCount = 0
+}: {
+  permissions: string[];
+  newOrderCount?: number;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin" className="admin-nav">
@@ -33,7 +39,15 @@ export function AdminNav({ permissions }: { permissions: string[] }) {
           const active = pathname === href || (href !== "/admin" && pathname.startsWith(href));
           return (
             <Link key={href} href={href} data-active={active} aria-current={active ? "page" : undefined}>
-              {label}
+              <span>{label}</span>
+              {href === "/admin/orders" && newOrderCount > 0 ? (
+                <span
+                  className="badge badge-accent"
+                  aria-label={`${newOrderCount} unread new ${newOrderCount === 1 ? "order" : "orders"}`}
+                >
+                  {newOrderCount}
+                </span>
+              ) : null}
             </Link>
           );
         })}

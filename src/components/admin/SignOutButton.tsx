@@ -8,7 +8,7 @@ export function SignOutButton() {
   return (
     <button
       type="button"
-      className="text-[11px] text-ink/55 transition-colors hover:text-ink"
+      className="inline-flex min-h-11 items-center text-[11px] text-ink/70 transition-colors hover:text-ink"
       onClick={async () => {
         await apiFetch("/api/v1/auth/logout", { method: "POST" }).catch(() => null);
         router.push("/");

@@ -38,6 +38,7 @@ export function AddressManager() {
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
@@ -57,6 +58,7 @@ export function AddressManager() {
 
   function startNew() {
     setForm(emptyForm);
+    setNotice(null);
     setEditing("new");
   }
 
@@ -104,6 +106,7 @@ export function AddressManager() {
         });
       }
       setEditing(null);
+      setNotice("Address saved.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the address");
@@ -113,20 +116,44 @@ export function AddressManager() {
   }
 
   async function makeDefault(id: string) {
-    await apiFetch(`/api/v1/users/me/addresses/${id}/default`, { method: "POST" }).catch(() => null);
-    await load();
+    setError(null);
+    try {
+      await apiFetch(`/api/v1/users/me/addresses/${id}/default`, { method: "POST" });
+      setNotice("Default delivery address updated.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the default address");
+    }
   }
 
   async function remove(id: string) {
     if (!window.confirm("Delete this address? Existing orders keep their own delivery snapshot.")) return;
-    await apiFetch(`/api/v1/users/me/addresses/${id}`, { method: "DELETE" }).catch(() => null);
-    await load();
+    setError(null);
+    try {
+      await apiFetch(`/api/v1/users/me/addresses/${id}`, { method: "DELETE" });
+      setNotice("Address deleted.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the address");
+    }
   }
 
-  if (loading) return <p className="text-sm text-[var(--muted)]">Loading addresses…</p>;
+  if (loading)
+    return (
+      <p role="status" className="text-sm text-[var(--muted)]">
+        Loading addresses…
+      </p>
+    );
 
   return (
     <div>
+      <div aria-live="polite">
+        {notice ? (
+          <p role="status" className="mb-4 text-xs text-[var(--muted)]">
+            {notice}
+          </p>
+        ) : null}
+      </div>
       {error ? (
         <p role="alert" className="mb-4 text-xs text-[var(--danger)]">
           {error}

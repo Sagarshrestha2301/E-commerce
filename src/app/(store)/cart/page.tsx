@@ -8,7 +8,7 @@ export default function CartPage() {
     <div className="shell py-12 md:py-16">
       <h1 className="page-title">Shopping bag</h1>
       <p className="mt-2 text-[13px] text-[var(--muted)]">
-        Pieces are held for you while you browse. Prices include applicable taxes.
+        Your bag is saved until you check out. Prices include applicable taxes, and stock is confirmed when you place your order.
       </p>
       <div className="mt-10">
         <CartClient />

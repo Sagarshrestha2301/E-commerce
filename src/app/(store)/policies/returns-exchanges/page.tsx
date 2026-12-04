@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Returns & exchanges" };
 
@@ -40,8 +41,27 @@ export default function ReturnsPolicyPage() {
         exchanged under the voluntary size exchange policy.
       </p>
       <p className="mt-8 text-[12px] text-[var(--muted)]">
-        Policy version 1.0. Final legal review is required before public launch.
+        Last updated <time dateTime="2026-12-04">4 December 2026</time>.
       </p>
+      <nav aria-label="Related policies" className="mt-8 border-t border-line pt-5 text-[12.5px]">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1">
+          <li>
+            <Link href="/policies/shipping" className="link-underline tap">
+              Shipping &amp; delivery
+            </Link>
+          </li>
+          <li>
+            <Link href="/policies/privacy" className="link-underline tap">
+              Privacy policy
+            </Link>
+          </li>
+          <li>
+            <Link href="/policies/terms" className="link-underline tap">
+              Terms &amp; conditions
+            </Link>
+          </li>
+        </ul>
+      </nav>
     </article>
   );
 }

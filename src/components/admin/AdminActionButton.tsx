@@ -23,10 +23,13 @@ export function AdminActionButton({
   confirmText,
   variant = "outline",
   idempotent = false,
-  onSuccess
+  onSuccess,
+  ariaLabel
 }: {
   endpoint: string;
   label: string;
+  /** Overrides the accessible name when the same label repeats across rows. */
+  ariaLabel?: string;
   method?: "POST" | "PATCH" | "PUT" | "DELETE";
   fields?: Field[];
   body?: Record<string, unknown>;
@@ -39,6 +42,7 @@ export function AdminActionButton({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [values, setValues] = useState<Record<string, string>>(
     Object.fromEntries(fields.map((field) => [field.name, String(field.defaultValue ?? "")]))
   );
@@ -53,7 +57,7 @@ export function AdminActionButton({
         body: JSON.stringify(payload)
       });
       setOpen(false);
-      if (onSuccess) window.alert(onSuccess);
+      setNote(onSuccess ?? null);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed");
@@ -63,6 +67,7 @@ export function AdminActionButton({
   }
 
   function start() {
+    setNote(null);
     if (fields.length) {
       setOpen(true);
       return;
@@ -92,7 +97,14 @@ export function AdminActionButton({
 
   return (
     <span className="inline-block">
-      <button type="button" className={className} onClick={start} disabled={busy}>
+      <button
+        type="button"
+        className={className}
+        onClick={start}
+        disabled={busy}
+        aria-label={ariaLabel}
+        aria-busy={busy || undefined}
+      >
         {busy ? "Working…" : label}
       </button>
       {open ? (
@@ -136,14 +148,27 @@ export function AdminActionButton({
               )}
             </div>
           ))}
-          {error ? <p className="text-[10px] text-[var(--danger)]">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-[10px] text-[var(--danger)]">
+              {error}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <button type="submit" className="btn !px-2 !py-1 !text-[10px]" disabled={busy}>Confirm</button>
             <button type="button" className="btn btn-ghost !text-[10px]" onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </form>
       ) : null}
-      {!open && error ? <span className="ml-1 text-[10px] text-[var(--danger)]">{error}</span> : null}
+      {!open && error ? (
+        <span role="alert" className="ml-1 text-[10px] text-[var(--danger)]">
+          {error}
+        </span>
+      ) : null}
+      {!open && note ? (
+        <span role="status" className="ml-1 text-[10px] text-[var(--success)]">
+          {note}
+        </span>
+      ) : null}
     </span>
   );
 }
