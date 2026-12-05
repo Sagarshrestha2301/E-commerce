@@ -157,7 +157,7 @@ remaining gaps by milestone:
 -   **M10** --- no COD remittance reconciliation test with a real courier
     file, and no production error monitoring.
 -   **M11** --- no load/performance measurements, no backup restore drill,
-    no mobile visual review, and the legal/tax/provider gates are open.
+    no real-device visual review, and the legal/tax/provider gates are open.
 
 ------------------------------------------------------------------------
 
@@ -1209,8 +1209,16 @@ refund requests on one captured payment. All three invariants already held;
 the suite now proves it. The same pass made the order board writable for the
 four early stages and finished the responsive admin dashboard pass.
 
+The 2026-12-05 pass reviewed every storefront and admin route in headless
+Chrome at 360 px and 1280 px. It fixed an unlayered `a { color: inherit }` rule
+that outranked text-colour utilities and hid the homepage sale tile, repainted
+the hero's secondary button, made the hero tiles fill their grid rows, stopped
+product names truncating on phones, kept cart prices on one line, and hid the
+floating WhatsApp tag where it covered shop, cart, account and checkout
+content.
+
 Remaining work is the `[partial]` and `[left]` list: real eSewa/Khalti and
 courier adapters (with credentials), object storage, return-to-sender and
-refund retry flows, backup/restore and load drills, a mobile visual review,
-and the business/legal/tax gates. Launch readiness
+refund retry flows, backup/restore and load drills, a real-device visual
+review, and the business/legal/tax gates. Launch readiness
 detail lives in `07-launch-readiness.md`.

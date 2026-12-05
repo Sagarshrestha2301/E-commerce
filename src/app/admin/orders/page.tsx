@@ -176,6 +176,12 @@ export default async function AdminOrdersPage({
         ) : null}
       </div>
 
+      {!board ? (
+        <p className="mt-4 text-[10.5px] text-[var(--muted)] sm:hidden">
+          Scroll the table sideways for customer, payment and status.
+        </p>
+      ) : null}
+
       {board ? (
         <section aria-labelledby="orders-board-heading" className="mt-4">
           <h2 id="orders-board-heading" className="sr-only">
@@ -206,7 +212,12 @@ export default async function AdminOrdersPage({
           </div>
         </section>
       ) : (
-        <div className="mt-6 overflow-x-auto card">
+        <div
+          className="mt-2 overflow-x-auto card sm:mt-6"
+          role="region"
+          aria-label="Orders table"
+          tabIndex={0}
+        >
           <table className="table">
             <thead>
               <tr>
@@ -234,7 +245,7 @@ export default async function AdminOrdersPage({
                   </td>
                   <td>{order.customer?.displayName ?? order.customer?.phone}</td>
                   <td>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
-                  <td>{order.totals.grandTotal}</td>
+                  <td className="whitespace-nowrap">{order.totals.grandTotal}</td>
                   <td className="whitespace-nowrap uppercase">
                     {order.payment ? `${order.payment.method} · ${order.payment.status}` : "—"}
                   </td>

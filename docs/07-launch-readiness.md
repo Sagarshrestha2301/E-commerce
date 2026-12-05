@@ -50,7 +50,7 @@ notifications/complaints, and staff permissions, settings and reports.
 | Staff new-order alerts | Automated | Each order creates an unread `order.new` notification per staff member holding `orders.read`; the dashboard summary lists them until marked read (`tests/integration/admin.test.ts`) |
 | Concurrent stock, coupon-limit and refund caps | Automated | `tests/integration/concurrency.test.ts` races last-unit checkouts, two coupon redemptions and two full refunds against one payment |
 | Admin permissions and operations | Automated | All 39 admin API routes call a permission guard; `tests/integration/admin.test.ts` checks role boundaries, last-owner guard, deactivation and settings validation |
-| Mobile and desktop layouts | Not verified | Responsive CSS exists; this pass did not include a visual review |
+| Mobile and desktop layouts | Reviewed headlessly | 12 routes captured at 360 px and 1280 px in headless Chrome on 5 Dec 2026; issues fixed, real-device pass still open |
 | Empty/error/loading states | Partial | Branded `error.tsx` and `not-found.tsx`; empty states exist per page, not systematically reviewed |
 | Invoice and packing-slip output | Automated | `tests/integration/fulfillment.test.ts` asserts both printable pages render and are staff-only |
 | Admin pages render with real data | Automated | 18 admin pages plus order and product detail in `scripts/smoke.mjs` |

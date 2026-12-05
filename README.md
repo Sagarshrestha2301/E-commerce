@@ -183,9 +183,11 @@ p50/p95/p99 and exits non-zero on failures or when `--max-p95-ms` is exceeded.
 Checkout places real COD orders and reserves stock, so use a disposable
 database. It needs `OTP_DEV_MODE=true` and seeded data.
 
-What these gates do **not** cover: visual review on real viewports, screen
-reader passes, and production-like performance baselines. Those are manual
-launch tasks listed in [`WHAT-YOU-NEED-TO-DO.md`](WHAT-YOU-NEED-TO-DO.md) and
+What these gates do **not** cover: real phones, screen reader passes, and
+production-like performance baselines. The layout pass was captured in headless
+Chrome at 360 px and 1280 px; screens, screen readers and outdoor contrast
+still need a human. Those are manual launch tasks listed in
+[`WHAT-YOU-NEED-TO-DO.md`](WHAT-YOU-NEED-TO-DO.md) and
 [`docs/07-launch-readiness.md`](docs/07-launch-readiness.md).
 
 ## Architecture
@@ -227,11 +229,10 @@ by every instance instead of per process.
   and mark it with `prisma migrate resolve --applied`.
 - **Storage uploads are metadata-only.** Product images are referenced by URL or
   object-storage key; a signed-upload flow is still required.
-- **No visual review has been recorded.** Layouts are responsive and the
-  accessibility rules are enforced in code, but the current pass was verified by
-  typecheck, lint, tests and rendered HTML, not by looking at a browser at a
-  real viewport. Treat mobile/desktop typography and spacing as unconfirmed
-  until someone does that pass.
+- **The visual review covers two headless viewports, not real hardware.** All
+  twelve storefront and admin routes were captured at 360 px and 1280 px and the
+  layout issues found were fixed, but real phones, screen readers, 200% zoom and
+  outdoor contrast still need a manual pass.
 - **Milestone 11 launch readiness is not complete.** Real payment/courier
   credentials, legal/accounting review of tax-inclusive invoices and policies,
   production load baselines, backup/restore rehearsal, owner sign-off and

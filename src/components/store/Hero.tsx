@@ -20,7 +20,7 @@ export function Hero({
               className="h-full w-full object-cover object-[50%_20%]"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-ink/85 via-ink/30 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/50 to-ink/10" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-10">
             <div className="rise-in">
               <h1 className="max-w-[13ch] text-[clamp(2.5rem,4.6vw,4.1rem)] text-paper">
@@ -34,7 +34,7 @@ export function Hero({
                 <Link href="/shop?sort=newest" className="btn btn-light">
                   Shop new in
                 </Link>
-                <Link href="/shop" className="btn btn-outline">
+                <Link href="/shop" className="btn">
                   All pieces
                 </Link>
               </div>
@@ -47,17 +47,18 @@ export function Hero({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-rows-2">
-          <Link href="/shop?sort=newest" className="group relative overflow-hidden bg-surface">
-            <div className="image-shell h-[180px] sm:h-[220px] lg:h-full">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/products/ivory-linen-shirt.jpg"
-                alt="Ivory linen shirt"
-                loading="lazy"
-                className="h-full w-full object-cover object-top"
-              />
-            </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            href="/shop?sort=newest"
+            className="group relative min-h-[180px] overflow-hidden bg-surface sm:min-h-[220px] lg:min-h-0"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/products/ivory-linen-shirt.jpg"
+              alt="Ivory linen shirt"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
             <div className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-sm">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">Just in</p>

@@ -125,7 +125,7 @@ export function CartClient() {
                         {[item.options.size, item.options.color].filter(Boolean).join(" · ")}
                       </p>
                     </div>
-                    <p className="text-sm">{item.lineTotal.formatted}</p>
+                    <p className="whitespace-nowrap text-sm">{item.lineTotal.formatted}</p>
                   </div>
                   {item.warning ? (
                     <p className="mt-2 text-[11px] text-[var(--danger)]">{item.warning}</p>

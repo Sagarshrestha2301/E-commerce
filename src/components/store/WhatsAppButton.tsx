@@ -8,10 +8,15 @@ const message = "Hi AARAM, I'd like help with an order.";
 
 export function WhatsAppButton({ phone }: { phone: string }) {
   const pathname = usePathname();
-  // The product page has its own prefilled WhatsApp link, and on checkout and
-  // login the floating tag would sit over the primary action.
+  // The product page has its own prefilled WhatsApp link, and on cart,
+  // checkout, login, shop and account screens the floating tag would sit over
+  // the content.
   const hidden =
     pathname.startsWith("/product/") ||
+    pathname.startsWith("/shop") ||
+    pathname.startsWith("/cart") ||
+    pathname.startsWith("/wishlist") ||
+    pathname.startsWith("/account") ||
     pathname.startsWith("/checkout") ||
     pathname.startsWith("/login");
 

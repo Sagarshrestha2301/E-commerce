@@ -268,9 +268,11 @@ A human has to confirm it on real hardware.
 - [ ] Request a return and an exchange; confirm the customer sees a clear status.
 - [ ] Check empty states (empty cart, no orders, no notifications, empty
       wishlist), error pages, and slow-network loading.
-- [ ] Review every page at 360 px and on a laptop. No visual review of the
-      current build has been recorded yet, so spacing and typography are still
-      unconfirmed.
+- [ ] Review every page at 360 px and on a laptop in a real browser. A headless
+      pass at both widths on 5 December 2026 fixed hero contrast, invisible
+      sale-tile text, product-card truncation, cart price wrapping and the
+      floating WhatsApp tag covering content; confirm the result on your own
+      hardware.
 - [ ] Review the admin order list on a laptop screen with realistic order counts.
 - [ ] Spot-check the printed invoice and packing slip on paper.
 

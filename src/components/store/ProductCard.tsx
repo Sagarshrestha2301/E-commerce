@@ -53,16 +53,16 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-start justify-between gap-4">
+      <div className="mt-3 sm:flex sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <p className="truncate text-[13.5px] leading-5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-ink/40">
+          <p className="text-[13.5px] leading-5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-ink/40 sm:truncate">
             {product.name}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--muted)]">
             {product.categories[0]?.name ?? "AARAM"}
           </p>
         </div>
-        <div className="shrink-0 text-right text-[12.5px] tabular-nums">
+        <div className="mt-1 text-[12.5px] tabular-nums sm:mt-0 sm:shrink-0 sm:text-right">
           <p>{product.price.formatted}</p>
           {product.compareAt ? (
             <p className="mt-0.5 text-[10.5px] text-[var(--muted)] line-through">

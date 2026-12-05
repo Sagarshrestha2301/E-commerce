@@ -115,9 +115,13 @@ p {
   text-wrap: pretty;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@layer base {
+  /* Must sit in the base layer: unlayered, this rule outranks every
+     text-colour utility on a link and paints dark-on-dark tiles invisible. */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 button {
