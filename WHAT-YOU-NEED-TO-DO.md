@@ -271,7 +271,8 @@ A human has to confirm it on real hardware.
 - [ ] Review every page at 360 px and on a laptop in a real browser. A headless
       pass at both widths on 5 December 2026 fixed hero contrast, invisible
       sale-tile text, product-card truncation, cart price wrapping and the
-      floating WhatsApp tag covering content; confirm the result on your own
+      floating WhatsApp tag covering content. Re-run `npm run visual` (needs the
+      dev server) after design changes, then confirm the result on your own
       hardware.
 - [ ] Review the admin order list on a laptop screen with realistic order counts.
 - [ ] Spot-check the printed invoice and packing slip on paper.

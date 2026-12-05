@@ -112,6 +112,7 @@ in the dashboard summary until it is marked read.
 | `npm run test:integration` | HTTP integration suites against a running app |
 | `npm run security` | Secret scan, tracked-env check and dependency audit |
 | `npm run load` | Catalog, checkout and admin-order load test (dev/staging only) |
+| `npm run visual` | Storefront screenshots at 360 px and 1280 px + reduced-motion checks |
 | `npm run db:migrate` | Prisma migrate (see limitation below) |
 | `npm run db:migrate:deploy` | Apply committed migrations |
 | `npm run db:seed` | Seed reference and demo data |
@@ -164,6 +165,7 @@ npm run check                  # lint + typecheck + 14 unit tests
 npm run test:integration       # 10 suites, 78 checks
 npm run build
 npm run security
+npm run visual                 # screenshots + reduced-motion checks
 node scripts/smoke.mjs http://localhost:3000
 ```
 
@@ -191,11 +193,21 @@ p50/p95/p99 and exits non-zero on failures or when `--max-p95-ms` is exceeded.
 Checkout places real COD orders and reserves stock, so use a disposable
 database. It needs `OTP_DEV_MODE=true` and seeded data.
 
-What these gates do **not** cover: real phones, screen reader passes, and
-production-like performance baselines. The layout pass was captured in headless
-Chrome at 360 px and 1280 px; screens, screen readers and outdoor contrast
-still need a human. Those are manual launch tasks listed in
-[`WHAT-YOU-NEED-TO-DO.md`](WHAT-YOU-NEED-TO-DO.md) and
+`npm run visual` captures the public storefront (home, shop, product and cart)
+at 360 px and 1280 px in headless Chrome, then repeats the homepage with
+`prefers-reduced-motion: reduce` forced. It fails on horizontal overflow, a
+missing title, a rendered error page, a JavaScript exception, a header that
+does not hide and return correctly, a reading-progress bar that does not track
+scroll, or a reveal that stays clipped when motion is reduced. Screenshots are
+written to the git-ignored `visual-review/`. It needs the dev server and Chrome;
+set `CHROME_PATH` if Chrome is not in a standard location, and use `--only`,
+`--width` or `--out` to narrow a run.
+
+What these gates do **not** cover: account and admin screens in the browser,
+real phones, screen reader passes, and production-like performance baselines.
+The committed harness covers four public routes headlessly; screens, screen
+readers and outdoor contrast still need a human. Those are manual launch tasks
+listed in [`WHAT-YOU-NEED-TO-DO.md`](WHAT-YOU-NEED-TO-DO.md) and
 [`docs/07-launch-readiness.md`](docs/07-launch-readiness.md).
 
 ## Architecture
@@ -239,8 +251,9 @@ by every instance instead of per process.
   object-storage key; a signed-upload flow is still required.
 - **The visual review covers two headless viewports, not real hardware.** All
   twelve storefront and admin routes were captured at 360 px and 1280 px and the
-  layout issues found were fixed, but real phones, screen readers, 200% zoom and
-  outdoor contrast still need a manual pass.
+  layout issues found were fixed; the committed `npm run visual` harness now
+  re-checks the four public routes, including reduced motion. Real phones,
+  screen readers, 200% zoom and outdoor contrast still need a manual pass.
 - **Milestone 11 launch readiness is not complete.** Real payment/courier
   credentials, legal/accounting review of tax-inclusive invoices and policies,
   production load baselines, backup/restore rehearsal, owner sign-off and

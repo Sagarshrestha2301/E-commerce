@@ -15,6 +15,9 @@ dist/
 # Testing
 coverage/
 
+# Screenshots from `npm run visual`
+visual-review/
+
 # Logs
 *.log
 npm-debug.log*
