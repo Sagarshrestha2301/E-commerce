@@ -729,7 +729,8 @@ Prove the system is ready for real customers and real money.
 -   [done] Courier dispatch and delivery exceptions.
 -   [done] Return/exchange/refund journeys.
 -   [done] Admin permissions and operations.
--   [left] Mobile and desktop layouts.
+-   [partial] Mobile and desktop layouts --- headless pass at 360 px and
+    1280 px; real-device pass open.
 -   [partial] Empty/error/loading states.
 -   [left] Invoice and packing-slip verification.
 

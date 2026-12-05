@@ -141,8 +141,9 @@ in the dashboard summary until it is marked read.
   branded error and not-found states, per-request storefront rendering,
   keyboard- and screen-reader-oriented storefront and admin surfaces, focused
   unit tests, ten integration suites (78 checks), an end-to-end smoke script,
-  a load harness, a secret/dependency scan (`npm run security`) and a
-  launch-readiness checklist in `docs/07-launch-readiness.md`.
+  a load harness, a headless visual pass over all twelve storefront and admin
+  routes at 360 px and 1280 px, a secret/dependency scan (`npm run security`)
+  and a launch-readiness checklist in `docs/07-launch-readiness.md`.
 
 Correctness under concurrency is covered explicitly: stock is reserved with
 conditional SQL, so two customers cannot buy the last unit, and
