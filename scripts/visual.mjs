@@ -2,25 +2,41 @@
 /**
  * Storefront screenshot harness.
  *
- * Captures the public storefront at phone and laptop widths in headless
- * Chrome, then re-runs the homepage with `prefers-reduced-motion: reduce`
- * forced to prove that every reveal resolves to visible content.
+ * Captures the storefront at phone and laptop widths in headless Chrome:
+ * public pages as a guest, account pages as the seeded customer, and admin
+ * pages as the seeded owner. Then it re-runs the homepage with
+ * `prefers-reduced-motion: reduce` forced to prove every reveal resolves to
+ * visible content.
  *
  * It also asserts the things a screenshot cannot be trusted to show:
- * horizontal overflow, a missing title, a rendered error page, the scrolled
- * header state, and JavaScript exceptions.
+ * horizontal overflow, missing titles, rendered error pages, redirects away
+ * from protected routes, JavaScript exceptions, the scrolled header state and
+ * the scroll progress bar.
  *
  *   npm run visual
  *   node scripts/visual.mjs --base http://localhost:3000 --out visual-review
  *   node scripts/visual.mjs --width 360 --height 740
- *   node scripts/visual.mjs --only home,shop
+ *   node scripts/visual.mjs --only home,shop,admin
+ *   node scripts/visual.mjs --skip-auth            # public pages only
  *
- * Needs a running app (`npm run dev`), a migrated/seeded database, and Chrome.
- * Set CHROME_PATH if Chrome is installed somewhere unusual. The screenshots
- * are written to `visual-review/`, which is git-ignored.
+ * Needs a running app (`npm run dev`), a migrated/seeded database with the demo
+ * accounts, `OTP_DEV_MODE=true` for the signed-in pages, and Chrome. Sign-in
+ * sessions are cached in the OS temp directory so repeat runs do not hit the
+ * five-codes-per-ten-minutes OTP limit. Set CHROME_PATH if Chrome is installed
+ * somewhere unusual. Screenshots go to `visual-review/`, which is git-ignored.
+ *
+ * Environment overrides: VISUAL_CUSTOMER_PHONE, VISUAL_OWNER_PHONE,
+ * VISUAL_PRODUCT, APP_BASE_URL, CHROME_PATH.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,6 +55,13 @@ const ONLY = readArg("only", "")
   .map((value) => value.trim())
   .filter(Boolean);
 const PRODUCT_SLUG = readArg("product", process.env.VISUAL_PRODUCT ?? "ivory-linen-shirt");
+const SKIP_AUTH = args.includes("--skip-auth");
+const SESSION_CACHE = join(tmpdir(), "aaram-visual-sessions.json");
+
+const PHONES = {
+  customer: readArg("customer-phone", process.env.VISUAL_CUSTOMER_PHONE ?? "+9779811111111"),
+  owner: readArg("owner-phone", process.env.VISUAL_OWNER_PHONE ?? "+9779800000001")
+};
 
 const VIEWPORTS = readArg("width")
   ? [{ width: Number(readArg("width", "360")), height: Number(readArg("height", "740")) }]
@@ -48,10 +71,16 @@ const VIEWPORTS = readArg("width")
     ];
 
 const ROUTES = [
-  { name: "home", path: "/" },
-  { name: "shop", path: "/shop" },
-  { name: "product", path: `/product/${PRODUCT_SLUG}` },
-  { name: "cart", path: "/cart" }
+  { name: "home", path: "/", role: null },
+  { name: "shop", path: "/shop", role: null },
+  { name: "product", path: `/product/${PRODUCT_SLUG}`, role: null },
+  { name: "cart", path: "/cart", role: null },
+  { name: "account", path: "/account", role: "customer" },
+  { name: "orders", path: "/account/orders", role: "customer" },
+  { name: "wishlist", path: "/wishlist", role: "customer" },
+  { name: "admin", path: "/admin", role: "owner" },
+  { name: "admin-orders", path: "/admin/orders", role: "owner" },
+  { name: "admin-settings", path: "/admin/settings", role: "owner" }
 ];
 
 const failures = [];
@@ -66,6 +95,94 @@ function fail(label, detail) {
   failures.push(`${label}${detail ? ` — ${detail}` : ""}`);
   console.log(`  FAIL ${label}${detail ? ` — ${detail}` : ""}`);
 }
+
+/* ---------------------------------------------------------------- auth */
+
+function readSessionCache() {
+  try {
+    return JSON.parse(readFileSync(SESSION_CACHE, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function writeSessionCache(cache) {
+  try {
+    writeFileSync(SESSION_CACHE, JSON.stringify(cache, null, 2), { mode: 0o600 });
+  } catch {
+    // A failed cache write only costs one extra OTP request next run.
+  }
+}
+
+async function sessionValid(token) {
+  try {
+    const response = await fetch(`${BASE}/api/v1/auth/session`, {
+      headers: { cookie: `session_token=${token}` },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return false;
+    const body = await response.json().catch(() => null);
+    return Boolean(body?.data);
+  } catch {
+    return false;
+  }
+}
+
+async function signIn(phone) {
+  const requested = await fetch(`${BASE}/api/v1/auth/otp/request`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE },
+    body: JSON.stringify({ phone }),
+    signal: AbortSignal.timeout(10_000)
+  });
+  const requestedBody = await requested.json().catch(() => null);
+  const code = requestedBody?.data?.devCode;
+  if (!code) {
+    throw new Error(
+      `Could not get a development OTP for ${phone} (HTTP ${requested.status}). ` +
+        "The signed-in routes need OTP_DEV_MODE=true and the seeded demo accounts, " +
+        "or run with --skip-auth."
+    );
+  }
+  const verified = await fetch(`${BASE}/api/v1/auth/otp/verify`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE },
+    body: JSON.stringify({ phone, code }),
+    signal: AbortSignal.timeout(10_000)
+  });
+  if (!verified.ok) {
+    throw new Error(`OTP verification failed for ${phone} (HTTP ${verified.status})`);
+  }
+  const cookie = verified.headers
+    .getSetCookie?.()
+    .find((value) => value.startsWith("session_token="));
+  if (!cookie) throw new Error(`No session cookie returned for ${phone}`);
+  return cookie.split(";")[0].split("=")[1];
+}
+
+const tokens = new Map();
+
+async function sessionFor(role) {
+  if (!role) return null;
+  if (tokens.has(role)) return tokens.get(role);
+  const phone = PHONES[role];
+  if (!phone) throw new Error(`No phone configured for role ${role}`);
+
+  const cacheKey = `${BASE}|${phone}`;
+  const cache = readSessionCache();
+  if (cache[cacheKey] && (await sessionValid(cache[cacheKey]))) {
+    tokens.set(role, cache[cacheKey]);
+    return cache[cacheKey];
+  }
+
+  const token = await signIn(phone);
+  cache[cacheKey] = token;
+  writeSessionCache(cache);
+  tokens.set(role, token);
+  return token;
+}
+
+/* -------------------------------------------------------------- chrome */
 
 function chromeCandidates() {
   const localAppData = process.env.LOCALAPPDATA ?? "";
@@ -90,9 +207,7 @@ function chromeCandidates() {
 function findChrome() {
   const found = chromeCandidates().find((candidate) => existsSync(candidate));
   if (!found) {
-    throw new Error(
-      "Chrome not found. Set CHROME_PATH to a Chrome/Chromium/Edge executable."
-    );
+    throw new Error("Chrome not found. Set CHROME_PATH to a Chrome/Chromium/Edge executable.");
   }
   return found;
 }
@@ -130,7 +245,9 @@ function createCdp(url) {
     if (message.id && pending.has(message.id)) {
       const entry = pending.get(message.id);
       pending.delete(message.id);
-      message.error ? entry.reject(new Error(JSON.stringify(message.error))) : entry.resolve(message.result);
+      message.error
+        ? entry.reject(new Error(JSON.stringify(message.error)))
+        : entry.resolve(message.result);
     } else if (message.method) {
       events.push(message);
       if (events.length > 400) events.shift();
@@ -244,6 +361,7 @@ async function auditPage(page, label) {
     page,
     `(() => ({
       title: document.title.trim(),
+      path: location.pathname,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       errorPage: /Application error|Unhandled Runtime Error/i.test(document.body.innerText),
       bodyText: document.body.innerText.trim().length
@@ -261,11 +379,21 @@ async function auditPage(page, label) {
 
   if (!state.bodyText) fail(`${label}: empty body`);
   else pass(`${label}: content rendered`);
+
+  return state;
 }
 
 async function run() {
   mkdirSync(OUT, { recursive: true });
   await assertApp();
+
+  const selected = ROUTES.filter(
+    (route) => (!ONLY.length || ONLY.includes(route.name)) && (!route.role || !SKIP_AUTH)
+  );
+  if (!selected.length) throw new Error("No routes selected.");
+  if (SKIP_AUTH && ROUTES.some((route) => route.role && (!ONLY.length || ONLY.includes(route.name)))) {
+    console.log("visual: --skip-auth set, signed-in routes are skipped");
+  }
 
   const executable = findChrome();
   const port = await freePort();
@@ -314,24 +442,49 @@ async function run() {
         features: [{ name: "prefers-reduced-motion", value: "no-preference" }]
       });
 
-      for (const route of ROUTES) {
-        if (ONLY.length && !ONLY.includes(route.name)) continue;
-        await load(page, route.path);
+      for (const route of selected) {
         const label = `${tag} ${route.name}`;
+        await page.send("Network.clearBrowserCookies");
+        if (route.role) {
+          const token = await sessionFor(route.role);
+          await page.send("Network.setCookie", {
+            name: "session_token",
+            value: token,
+            url: BASE,
+            path: "/"
+          });
+          await sleep(250);
+        }
+
+        await load(page, route.path);
         await capture(page, join(OUT, `${tag}-${route.name}.png`));
+
         const exceptions = page.events.filter((event) => event.method === "Runtime.exceptionThrown");
         if (exceptions.length) {
-          fail(`${label}: JavaScript exception`, exceptions[0].params?.exceptionDetails?.text ?? "unknown");
+          fail(
+            `${label}: JavaScript exception`,
+            exceptions[0].params?.exceptionDetails?.text ?? "unknown"
+          );
         } else {
           pass(`${label}: no JavaScript exception`);
         }
-        await auditPage(page, label);
+
+        const state = await auditPage(page, label);
+        if (state.path !== route.path) {
+          fail(`${label}: stayed on ${route.path}`, `redirected to ${state.path}`);
+        } else {
+          pass(`${label}: stayed on ${route.path}`);
+        }
         console.log(`       ${OUT}/${tag}-${route.name}.png`);
       }
 
       // The header should step aside on the way down and come back on the way up.
+      await page.send("Network.clearBrowserCookies");
       await load(page, "/");
-      await evaluate(page, "window.scrollTo(0, Math.min(700, document.body.scrollHeight - innerHeight))");
+      await evaluate(
+        page,
+        "window.scrollTo(0, Math.min(700, document.body.scrollHeight - innerHeight))"
+      );
       await sleep(700);
       await capture(page, join(OUT, `${tag}-home-scrolled.png`));
       const scrolled = await evaluate(

@@ -31,12 +31,16 @@ starts failing once that date passes.
 `scripts/smoke.mjs` is the HTTP end-to-end gate. It needs a migrated and
 seeded database, a running server and `OTP_DEV_MODE=true`.
 
-`npm run visual` is the browser layout gate. It captures home, shop, product
-and cart at 360 px and 1280 px in headless Chrome, repeats the homepage with
-`prefers-reduced-motion: reduce`, and fails on overflow, missing titles, error
-pages, JavaScript exceptions, a header that does not hide/return, a missing
-scroll progress bar, or reveals that stay clipped. It needs the dev server,
-seeded data and Chrome (`CHROME_PATH` overrides auto-detection).
+`npm run visual` is the browser layout gate. It captures ten routes at 360 px
+and 1280 px in headless Chrome — the public storefront as a guest, account
+overview/orders/wishlist as the seeded customer, and admin
+dashboard/orders/settings as the seeded owner — then repeats the homepage with
+`prefers-reduced-motion: reduce`. It fails on overflow, missing titles, error
+pages, a redirect away from a protected route, JavaScript exceptions, a header
+that does not hide/return, a missing scroll progress bar, or reveals that stay
+clipped. It needs the dev server, seeded demo accounts, `OTP_DEV_MODE=true` and
+Chrome (`CHROME_PATH` overrides auto-detection); sessions are cached in the OS
+temp directory, and `--skip-auth` runs the public pages only.
 
 `npm run test:integration` runs ten suites (78 checks) against the same
 running app and database. It covers OTP/session/CSRF/ownership, catalog
@@ -58,7 +62,7 @@ notifications/complaints, and staff permissions, settings and reports.
 | Staff new-order alerts | Automated | Each order creates an unread `order.new` notification per staff member holding `orders.read`; the dashboard summary lists them until marked read (`tests/integration/admin.test.ts`) |
 | Concurrent stock, coupon-limit and refund caps | Automated | `tests/integration/concurrency.test.ts` races last-unit checkouts, two coupon redemptions and two full refunds against one payment |
 | Admin permissions and operations | Automated | All 39 admin API routes call a permission guard; `tests/integration/admin.test.ts` checks role boundaries, last-owner guard, deactivation and settings validation |
-| Mobile and desktop layouts | Reviewed headlessly | 12 routes captured at 360 px and 1280 px on 5 Dec 2026 and issues fixed; committed `npm run visual` now checks 4 public routes plus reduced-motion visibility. Account/admin screens and real devices still open |
+| Mobile and desktop layouts | Reviewed headlessly | 12 routes captured at 360 px and 1280 px on 5 Dec 2026 and issues fixed; committed `npm run visual` now checks 10 routes (4 public, 3 customer, 3 admin) plus reduced-motion visibility. Real devices still open |
 | Empty/error/loading states | Partial | Branded `error.tsx` and `not-found.tsx`; empty states exist per page, not systematically reviewed |
 | Invoice and packing-slip output | Automated | `tests/integration/fulfillment.test.ts` asserts both printable pages render and are staff-only |
 | Admin pages render with real data | Automated | 18 admin pages plus order and product detail in `scripts/smoke.mjs` |

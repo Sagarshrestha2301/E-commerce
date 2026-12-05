@@ -272,8 +272,8 @@ A human has to confirm it on real hardware.
       pass at both widths on 5 December 2026 fixed hero contrast, invisible
       sale-tile text, product-card truncation, cart price wrapping and the
       floating WhatsApp tag covering content. Re-run `npm run visual` (needs the
-      dev server) after design changes, then confirm the result on your own
-      hardware.
+      dev server, seeded demo accounts and `OTP_DEV_MODE=true`) after design
+      changes, then confirm the result on your own hardware.
 - [ ] Review the admin order list on a laptop screen with realistic order counts.
 - [ ] Spot-check the printed invoice and packing slip on paper.
 
