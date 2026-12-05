@@ -84,6 +84,15 @@ strip **runs as a slow ticker**, cards **reveal on scroll**, and the bag count
 **bumps** when it changes. All motion is CSS-first, short, and disabled by
 `prefers-reduced-motion`.
 
+The 2026-12-05 pass extended this into a full **fabric-motion system**: a
+scroll-linked ink hairline for reading progress, a header that steps aside on
+the way down and returns on scroll-up or keyboard focus, editorial photographs
+that unroll as they enter, one slow hero settle and drift, a check that draws
+itself when a piece is added, and a single oversized footer wordmark. The
+scroll-linked pieces use CSS scroll/view timelines, so they run off the main
+thread and resolve to their final static state in browsers that do not support
+them.
+
 ## The palette — exactly three colours
 
 | Token | Hex | Role |
@@ -125,9 +134,34 @@ kept at or above 4.5:1.
 - Paper grain appears only on dark photographic bands, at 4.5% opacity.
 - Motion is deliberate and short: a cloth-unroll hero reveal, a slow service
   ticker, one scroll reveal per section/card group, a 1.5% image scale on
-  hover, a tag swing, and a bag-count bump. No parallax or scroll hijacking.
+  hover, a tag swing, and a bag-count bump. One restrained parallax drift on
+  the hero and feature image; no scroll hijacking, cursor followers or animated
+  layout properties.
 - The only gradient is a functional scrim behind hero text.
 - Focus rings are indigo on paper and paper on ink; a skip link is present.
+
+## Motion system
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--dur-1` | 140ms | direct feedback: colour, pressed states |
+| `--dur-2` | 240ms | state change: panels, header, image swap |
+| `--dur-3` | 420ms | arrivals: grids and section copy |
+| `--ease` | `cubic-bezier(.2, 0, 0, 1)` | default easing |
+| `--ease-out` | `cubic-bezier(.22, 1, .36, 1)` | entrances and reveals |
+
+Rules the implementation follows:
+
+- Motion answers an action or explains a change. Decorative loops are limited
+  to the ticker and the garment-tag swing.
+- One orchestrated entrance per region, not a fade-up on every element.
+- Scroll-linked animation uses `animation-timeline: view()` / `scroll()` so it
+  is compositor-driven; where unsupported, the element renders in its final
+  state.
+- No animation of width, height or top. Transforms, opacity, clip-path and
+  colour only.
+- `prefers-reduced-motion: reduce` removes every entrance, scroll-linked
+  reveal, progress bar and header transition, and leaves all content visible.
 
 ## Accessibility details in this build
 

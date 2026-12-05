@@ -144,10 +144,16 @@ export function Footer({ contactPhone, contactEmail }: { contactPhone: string; c
         </nav>
       </div>
 
+      <div className="shell relative z-[2] overflow-hidden pb-2 pt-10">
+        <p aria-hidden="true" className="footer-wordmark">
+          AARAM
+        </p>
+      </div>
+
       <div className="relative z-[2] border-t border-paper/15">
         <div className="shell flex flex-col gap-2 py-5 text-[10.5px] text-paper/65 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} AARAM · Prices in NPR</p>
-          <p>Cash on delivery · eSewa · Khalti</p>
+          <p className="sm:pr-56">Cash on delivery · eSewa · Khalti</p>
         </div>
       </div>
     </footer>

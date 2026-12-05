@@ -52,6 +52,13 @@ export async function ShopScreen({
     ["maxPrice", value(searchParams, "maxPrice") ? `Max NPR ${Number(value(searchParams, "maxPrice")) / 100}` : undefined]
   ].filter(([, label]) => Boolean(label)) as [string, string][];
 
+  // Re-mount the grid when the filters change so the stagger replays and the
+  // new pieces feel like they were laid out rather than swapped.
+  const gridKey = Object.entries(searchParams)
+    .map(([key, raw]) => `${key}=${Array.isArray(raw) ? raw[0] : (raw ?? "")}`)
+    .sort()
+    .join("&");
+
   function pageHref(target: number) {
     const params = new URLSearchParams();
     for (const [key, raw] of Object.entries(searchParams)) {
@@ -232,7 +239,7 @@ export async function ShopScreen({
             </div>
           ) : null}
           {result.products.length ? (
-            <div className="stagger grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
+            <div key={gridKey} className="stagger grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-3">
               {result.products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

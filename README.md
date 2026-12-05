@@ -28,6 +28,13 @@ The storefront follows Nepali single-brand fashion conventions: a four-link
 the header ticker, a banner-and-promo homepage, NPR pricing and phone contact
 up front.
 
+Motion follows the same material logic: the hero unrolls, editorial images
+reveal as they enter, a 2 px ink hairline tracks reading progress, the header
+steps aside on scroll and returns on scroll-up or keyboard focus, and the
+add-to-bag button draws a check when it succeeds. Scroll-linked motion uses CSS
+scroll/view timelines (off the main thread) and every entrance resolves to a
+static state under `prefers-reduced-motion`.
+
 Accessibility is part of the visual system rather than a later pass:
 
 - Interactive rows, links, buttons and form controls have a 44 px target

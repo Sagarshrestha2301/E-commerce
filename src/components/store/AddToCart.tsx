@@ -56,6 +56,7 @@ export function AddToCart({
   const [sizeCode, setSizeCode] = useState(firstAvailable?.options.sizeCode ?? "");
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "adding" | "added">("idle");
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const selected =
@@ -99,7 +100,7 @@ export function AddToCart({
         body: JSON.stringify({ variantId: selected.id })
       });
       setError(null);
-      setStatus("added");
+      setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign in to save items");
     }
@@ -185,7 +186,9 @@ export function AddToCart({
           >
             −
           </button>
-          <span className="w-8 text-center text-sm">{quantity}</span>
+          <span key={quantity} className="count-bump w-8 text-center text-sm tabular-nums">
+            {quantity}
+          </span>
           <button
             type="button"
             aria-label="Increase quantity"
@@ -216,20 +219,39 @@ export function AddToCart({
           disabled={!selected?.purchasable || status === "adding"}
           onClick={add}
         >
-          {status === "adding"
-            ? "Adding…"
-            : status === "added"
-              ? "Added to bag"
-              : `Add ${productName} to bag`}
+          {status === "adding" ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Adding…
+            </>
+          ) : status === "added" ? (
+            <>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="check-icon h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
+              Added to bag
+            </>
+          ) : (
+            `Add ${productName} to bag`
+          )}
         </button>
         <button
           type="button"
           className="btn btn-outline"
           disabled={!selected}
-          aria-label="Save to wishlist"
+          aria-label={saved ? "Saved to wishlist" : "Save to wishlist"}
           onClick={wishlist}
         >
-          Save
+          {saved ? "Saved" : "Save"}
         </button>
       </div>
 

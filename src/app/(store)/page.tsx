@@ -83,29 +83,31 @@ export default async function HomePage() {
 
       <section className="shell pt-3 pb-12 md:pb-16">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {categories.map((category) => (
-            <Link key={category.label} href={category.href} className="group block">
-              <div className="image-shell aspect-[3/4] overflow-hidden bg-surface">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={category.image}
-                  alt={category.label}
-                  loading="lazy"
-                  className="h-full w-full object-cover object-top"
-                />
-              </div>
-              <div className="mt-3 flex items-baseline justify-between border-b border-line pb-2.5">
-                <span className="font-display text-[1.35rem] transition-colors group-hover:text-accent">
-                  {category.label}
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="text-sm text-[var(--muted)] transition-transform group-hover:translate-x-1"
-                >
-                  →
-                </span>
-              </div>
-            </Link>
+          {categories.map((category, index) => (
+            <Reveal key={category.label} delay={index * 0.05}>
+              <Link href={category.href} className="group block">
+                <div className="image-shell media-reveal aspect-[3/4] overflow-hidden bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={category.image}
+                    alt={category.label}
+                    loading="lazy"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </div>
+                <div className="mt-3 flex items-baseline justify-between border-b border-line pb-2.5">
+                  <span className="font-display text-[1.35rem] transition-colors group-hover:text-accent">
+                    {category.label}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-sm text-[var(--muted)] transition-transform group-hover:translate-x-1"
+                  >
+                    →
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -159,13 +161,13 @@ export default async function HomePage() {
 
           <Reveal delay={0.1}>
             <Link href="/product/espresso-wool-coat" className="group block">
-              <div className="image-shell aspect-[16/10] overflow-hidden bg-paper">
+              <div className="image-shell media-reveal aspect-[16/10] overflow-hidden bg-paper">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/images/products/espresso-wool-coat.jpg"
                   alt="Espresso wool coat"
                   loading="lazy"
-                  className="h-full w-full object-cover object-[50%_18%]"
+                  className="editorial-parallax h-full w-full object-cover object-[50%_18%]"
                 />
               </div>
             </Link>
@@ -199,8 +201,9 @@ export default async function HomePage() {
 
       <section className="border-t border-line">
         <div className="shell grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          {serviceNotes.map((note) => (
-            <div key={note.title} className="border-t border-ink/50 pt-4 sm:border-t-0 sm:pt-0">
+          {serviceNotes.map((note, index) => (
+            <Reveal key={note.title} delay={index * 0.05}>
+            <div className="border-t border-ink/50 pt-4 sm:border-t-0 sm:pt-0">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -216,6 +219,7 @@ export default async function HomePage() {
               <p className="mt-3 text-[13px] font-medium">{note.title}</p>
               <p className="mt-1 text-[12px] leading-5 text-[var(--muted)]">{note.body}</p>
             </div>
+            </Reveal>
           ))}
         </div>
       </section>

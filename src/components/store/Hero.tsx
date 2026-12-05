@@ -11,18 +11,20 @@ export function Hero({
     <section className="shell pt-4 md:pt-6">
       <div className="grid gap-3 lg:grid-cols-[1.72fr_1fr]">
         <div className="relative overflow-hidden bg-ink text-paper">
-          <div className="unroll h-[460px] sm:h-[520px] lg:h-[560px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/products/terracotta-pleated-dress.jpg"
-              alt="Terracotta pleated dress from the new collection"
-              fetchPriority="high"
-              className="h-full w-full object-cover object-[50%_20%]"
-            />
+          <div className="hero-parallax">
+            <div className="unroll h-[460px] sm:h-[520px] lg:h-[560px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/products/terracotta-pleated-dress.jpg"
+                alt="Terracotta pleated dress from the new collection"
+                fetchPriority="high"
+                className="h-full w-full object-cover object-[50%_20%]"
+              />
+            </div>
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/50 to-ink/10" />
           <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-10">
-            <div className="rise-in">
+            <div className="hero-copy">
               <h1 className="max-w-[13ch] text-[clamp(2.5rem,4.6vw,4.1rem)] text-paper">
                 New season. Easy pieces.
               </h1>
@@ -50,7 +52,7 @@ export function Hero({
         <div className="grid grid-cols-2 gap-3">
           <Link
             href="/shop?sort=newest"
-            className="group relative min-h-[180px] overflow-hidden bg-surface sm:min-h-[220px] lg:min-h-0"
+            className="hero-tile group relative min-h-[180px] overflow-hidden bg-surface sm:min-h-[220px] lg:min-h-0"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -70,7 +72,7 @@ export function Hero({
 
           <Link
             href="/shop?sale=true"
-            className="group relative flex min-h-[180px] flex-col justify-between overflow-hidden bg-ink p-5 text-paper sm:min-h-[220px] lg:min-h-0"
+            className="hero-tile group relative flex min-h-[180px] flex-col justify-between overflow-hidden bg-ink p-5 text-paper sm:min-h-[220px] lg:min-h-0"
           >
             <div>
               <span className="tag tag-accent">Sale</span>

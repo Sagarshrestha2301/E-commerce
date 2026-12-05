@@ -63,9 +63,10 @@ export function ProductGallery({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            key={current.url}
             src={current.url}
             alt={current.altText ?? productName}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            className="gallery-image h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
           />
         </button>
       ) : (

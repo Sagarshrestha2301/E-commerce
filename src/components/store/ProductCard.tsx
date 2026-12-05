@@ -23,7 +23,11 @@ export function ProductCard({
     : 0;
 
   return (
-    <Link href={`/product/${product.slug}`} className="product-card group block">
+    <Link
+      href={`/product/${product.slug}`}
+      className="product-card group block"
+      data-sold-out={!product.inStock}
+    >
       <div className="image-shell relative aspect-[3/4] overflow-hidden bg-surface">
         {product.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -55,7 +59,7 @@ export function ProductCard({
 
       <div className="mt-3 sm:flex sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <p className="text-[13.5px] leading-5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-ink/40 sm:truncate">
+          <p className="product-name text-[13.5px] leading-5 underline decoration-transparent decoration-1 underline-offset-4 transition-colors group-hover:decoration-ink/40 sm:truncate">
             {product.name}
           </p>
           <p className="mt-0.5 text-[11px] text-[var(--muted)]">

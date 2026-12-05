@@ -61,6 +61,8 @@ export function Header({ contactPhone }: { contactPhone: string }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [signedIn, setSignedIn] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
   const router = useRouter();
@@ -110,6 +112,35 @@ export function Header({ contactPhone }: { contactPhone: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  useEffect(() => {
+    if (open || searchOpen) setHidden(false);
+  }, [open, searchOpen]);
+
+  // Give the hero back to the page while scrolling down; return the header the
+  // moment the reader scrolls up or tabs into it.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      setScrolled(y > 8);
+      const delta = y - lastY;
+      if (Math.abs(delta) > 8) {
+        setHidden(delta > 0 && y > 220 && !open && !searchOpen);
+        lastY = y;
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [open, searchOpen]);
+
   function search(event: React.FormEvent) {
     event.preventDefault();
     const value = query.trim();
@@ -155,7 +186,12 @@ export function Header({ contactPhone }: { contactPhone: string }) {
         </div>
       </div>
 
-      <header className="sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-md">
+      <header
+        className="site-header sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-md"
+        data-scrolled={scrolled}
+        data-hidden={hidden}
+        onFocusCapture={() => setHidden(false)}
+      >
         <div className="shell flex h-16 items-center gap-4">
           <button
             type="button"
@@ -183,7 +219,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-ink/75 transition-colors hover:text-ink"
+                className="nav-link text-ink/75 transition-colors hover:text-ink"
               >
                 {link.label}
               </Link>
@@ -285,7 +321,8 @@ export function Header({ contactPhone }: { contactPhone: string }) {
                     key={link.href}
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="flex items-baseline justify-between border-b border-line py-3.5 transition-colors hover:text-[var(--accent)]"
+                    className="menu-link flex items-baseline justify-between border-b border-line py-3.5 transition-colors hover:text-[var(--accent)]"
+                    style={{ animationDelay: `${120 + index * 55}ms` }}
                   >
                     <span className="font-display text-[1.5rem]">{link.label}</span>
                     <span className="text-[11px] tabular-nums text-[var(--muted)]">

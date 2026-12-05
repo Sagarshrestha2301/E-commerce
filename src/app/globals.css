@@ -280,6 +280,7 @@ img {
   background: var(--indigo);
   border-color: var(--indigo);
   color: var(--paper);
+  transform: translateY(-1px);
 }
 
 .btn-accent {
@@ -518,10 +519,39 @@ img {
 }
 
 /* Product cards get a slightly stronger zoom and a focus equivalent, so the
-   hover state also exists for keyboard users. */
+   hover state also exists for keyboard users. A low veil settles over the
+   photograph so the name and price below stay the brightest thing on the
+   card. */
 .product-card:hover .image-shell img,
 .product-card:focus-visible .image-shell img {
-  transform: scale(1.03);
+  transform: scale(1.035);
+}
+
+.product-card .image-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--ink) 16%, transparent),
+    transparent 48%
+  );
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.product-card:hover .image-shell::after,
+.product-card:focus-visible .image-shell::after {
+  opacity: 1;
+}
+
+.product-card[data-sold-out="true"] .image-shell img {
+  opacity: 0.76;
+}
+
+.product-card .product-name {
+  text-decoration-thickness: 1px;
 }
 
 /* Subtle paper grain on dark, photographic bands only. */
@@ -1011,6 +1041,273 @@ details[open] > *:not(summary) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+}
+
+/* ------------------------------------------------------- 2026 motion pass */
+
+/* Reading progress, drawn as a single ink hairline. Scroll-driven animations
+   run off the main thread and need no listener; browsers without support show
+   no bar at all rather than a broken one. */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes scroll-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* The header gives the photograph back to the page on the way down and
+   returns the moment the reader scrolls up or reaches it with the keyboard. */
+.site-header {
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+
+.site-header[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: 0 14px 30px -28px color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.site-header[data-hidden="true"] {
+  transform: translateY(-100%);
+}
+
+/* Navigation answers the pointer with a rule that draws from the left. */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.menu-link {
+  animation: menu-in 0.45s var(--ease-out) both;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Hero: the copy arrives line by line, the photograph settles out of its
+   unroll, and the whole frame drifts a few pixels against the scroll. */
+.hero-copy > * {
+  animation: rise-in 0.9s var(--ease) both;
+}
+
+.hero-copy > :nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.hero-copy > :nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.hero-parallax img {
+  animation: hero-settle 2.4s var(--ease-out) both;
+}
+
+@keyframes hero-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+.hero-tile {
+  animation: rise-in 0.95s var(--ease) both;
+}
+
+.hero-tile:nth-child(2) {
+  animation-delay: 120ms;
+}
+
+.hero-parallax {
+  will-change: transform;
+}
+
+@supports (animation-timeline: scroll()) {
+  .hero-parallax {
+    animation: hero-drift linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 80vh;
+  }
+}
+
+@keyframes hero-drift {
+  to {
+    transform: translateY(2%) scale(1.04);
+  }
+}
+
+/* Editorial photographs unroll as they enter, the way a bolt of cloth is
+   unfolded. Fully visible content resolves straight to its final state. */
+@supports (animation-timeline: view()) {
+  .media-reveal {
+    animation: media-unroll linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 85%;
+  }
+
+  .editorial-parallax {
+    animation: editorial-drift linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+@keyframes media-unroll {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes editorial-drift {
+  from {
+    transform: scale(1.05) translateY(-1.5%);
+  }
+
+  to {
+    transform: scale(1.05) translateY(1.5%);
+  }
+}
+
+/* Footer wordmark: one oversized piece of type, drawn as an outline and
+   filled only by the reveal. */
+.footer-wordmark {
+  font-family: var(--serif);
+  font-size: clamp(4.75rem, 26vw, 20rem);
+  line-height: 0.74;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--paper) 26%, transparent);
+  user-select: none;
+}
+
+@supports (animation-timeline: view()) {
+  .footer-wordmark {
+    animation: wordmark-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+@media (max-width: 639px) {
+  .footer-wordmark {
+    font-size: 23vw;
+  }
+}
+
+@keyframes wordmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(16%);
+  }
+}
+
+/* Added-to-bag states: a working spinner and a check that draws itself. */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.check-icon path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: check-draw 0.34s var(--ease-out) 0.04s forwards;
+}
+
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Gallery swap: opacity only, so the hover zoom keeps working. */
+.gallery-image {
+  animation: gallery-in 0.45s var(--ease-out) both;
+}
+
+@keyframes gallery-in {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress,
+  .hero-parallax img,
+  .hero-copy > *,
+  .hero-tile,
+  .media-reveal,
+  .editorial-parallax,
+  .footer-wordmark,
+  .menu-link,
+  .gallery-image {
+    animation: none !important;
+  }
+
+  .scroll-progress {
+    display: none;
+  }
+
+  .hero-parallax,
+  .editorial-parallax {
+    transform: none;
+  }
+
+  .site-header {
+    transition: none;
   }
 }
 
