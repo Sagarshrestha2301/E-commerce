@@ -12,7 +12,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { execFileSync, execSync } from "node:child_process";
-import { extname, join, relative } from "node:path";
+import { basename, extname, join, relative } from "node:path";
 
 const quiet = process.argv.includes("--quiet");
 const root = process.cwd();
@@ -83,6 +83,34 @@ function walk(dir, files = []) {
   return files;
 }
 
+/**
+ * Only scan files Git would commit: tracked files plus untracked files that are
+ * not ignored. Local tooling that lives outside the repository (for example an
+ * agent's `.claude/` or `.agents/` folder, generated clients and screenshot
+ * output) cannot leak into a commit, so flagging it produces false positives.
+ */
+function committableFiles() {
+  const listed = execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+  );
+  return listed
+    .split("\0")
+    .filter(Boolean)
+    .filter((path) => !shouldSkipFile(basename(path)))
+    .map((path) => join(root, path));
+}
+
+const scannedFiles = (() => {
+  try {
+    return committableFiles();
+  } catch {
+    console.warn("warn - not a git checkout; scanning the working tree instead");
+    return walk(root);
+  }
+})();
+
 function mask(value) {
   if (value.length <= 6) return "***";
   return `${value.slice(0, 4)}…${value.slice(-2)}`;
@@ -90,7 +118,7 @@ function mask(value) {
 
 const findings = [];
 
-for (const file of walk(root)) {
+for (const file of scannedFiles) {
   let content;
   try {
     if (statSync(file).size > MAX_BYTES) continue;
@@ -199,7 +227,7 @@ const blocking = vulnerable.filter(
 
 function report() {
   console.log("Security scan");
-  console.log(`- files scanned: ${walk(root).length}`);
+  console.log(`- files scanned: ${scannedFiles.length}`);
 
   if (findings.length === 0) {
     console.log("ok - no committed secrets or tracked env files");
