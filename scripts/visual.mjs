@@ -245,9 +245,11 @@ function createCdp(url) {
     if (message.id && pending.has(message.id)) {
       const entry = pending.get(message.id);
       pending.delete(message.id);
-      message.error
-        ? entry.reject(new Error(JSON.stringify(message.error)))
-        : entry.resolve(message.result);
+      if (message.error) {
+        entry.reject(new Error(JSON.stringify(message.error)));
+      } else {
+        entry.resolve(message.result);
+      }
     } else if (message.method) {
       events.push(message);
       if (events.length > 400) events.shift();
