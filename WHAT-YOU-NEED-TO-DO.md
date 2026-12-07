@@ -130,24 +130,28 @@ curl -X POST https://your-domain.com/api/v1/jobs/run \
 
 ## 4. Payments (the biggest open item)
 
-The current online payment flow is a **sandbox simulator**. It marks orders paid
-only from server-side verification, but it is not eSewa or Khalti.
+The eSewa and Khalti adapters are built and selected automatically once their
+credentials are set (`src/server/modules/payments/README.md`). Without
+credentials the app falls back to the sandbox simulator, so local development
+and the test suites keep working.
 
 - [ ] Open merchant/sandbox accounts with eSewa and Khalti.
-- [ ] Read their current integration docs (signature format, callback payload,
-      amount/currency rules, refund API).
-- [ ] Hand the docs + sandbox credentials to me (or a developer) to build the
-      real adapters behind the existing `startPaymentAttempt` /
-      `handleProviderCallback` contract.
-- [ ] Register the webhook URLs with each provider:
+- [ ] Set `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, `KHALTI_SECRET_KEY` (and
+      `KHALTI_BASE_URL=khalti.com/api/v2` plus the production eSewa URLs when
+      going live). Keep them in the host's secret manager, never in the repo.
+- [ ] Confirm `APP_BASE_URL` is the public HTTPS origin. The return URLs given
+      to each provider are built from it:
 
 ```text
-https://your-domain.com/api/v1/payments/webhooks/esewa
-https://your-domain.com/api/v1/payments/webhooks/khalti
+https://your-domain.com/api/v1/payments/returns/esewa/{reference}
+https://your-domain.com/api/v1/payments/returns/khalti/{reference}
 ```
 
-- [ ] Test in sandbox: success, failure, cancelled, duplicate callback,
-      late success, wrong amount, refund and partial refund.
+- [ ] Test in sandbox: success, customer cancellation, expiry, duplicate return,
+      late success, wrong amount, and a refund.
+- [ ] Khalti refunds are sent through the merchant refund API when configured.
+      **eSewa has no public refund API** — refund in the eSewa merchant panel,
+      then complete the refund in `/admin` with the bank reference.
 - [ ] Only then set `PAYMENT_SANDBOX=false` and take real money.
 
 Until this is done, keep online payments off or clearly labelled as a demo.

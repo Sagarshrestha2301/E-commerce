@@ -244,10 +244,14 @@ by every instance instead of per process.
 
 ## Known limitations and launch tasks
 
-- **eSewa/Khalti are sandbox simulators.** No real provider adapter or
-  credentials are wired. Webhooks are HMAC-verified against
-  `PAYMENT_WEBHOOK_SECRET`, but a production integration must follow the
-  providers' current server-to-server verification documentation.
+- **eSewa/Khalti adapters exist but are unconfigured.** Set
+  `ESEWA_PRODUCT_CODE`/`ESEWA_SECRET_KEY` and `KHALTI_SECRET_KEY` to switch
+  online payments from the sandbox simulator to the real providers (see
+  `src/server/modules/payments/README.md`). Payment state is only set from
+  server-to-server verification: eSewa response signature plus its status API,
+  Khalti `/epayment/lookup/`. Khalti refunds call the merchant refund API;
+  eSewa has no public refund API, so its refunds stay manual with a bank
+  reference. Re-check both providers' docs before taking real money.
 - **SMS is not configured.** Without `SMS_API_URL`/`SMS_API_KEY`, development
   logs the OTP; production must supply an SMS gateway.
 - **`prisma migrate dev` fails against the local Prisma Dev shadow database**
