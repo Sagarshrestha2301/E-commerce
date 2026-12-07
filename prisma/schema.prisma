@@ -606,6 +606,8 @@ model Refund {
   providerRefundId String?  @map("provider_refund_id") @db.VarChar(180)
   bankReference   String?   @map("bank_reference") @db.VarChar(180)
   reason          String?
+  /** Why the last provider refund attempt failed; cleared on a successful retry. */
+  failureMessage  String?   @map("failure_message") @db.VarChar(500)
   initiatedBy     BigInt?   @map("initiated_by")
   completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

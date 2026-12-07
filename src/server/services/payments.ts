@@ -584,7 +584,9 @@ export async function completeRefund(
   });
   if (!existing) throw errors.notFound("Refund not found");
   if (existing.status === "completed") return { status: "completed" };
-  if (!["pending", "processing"].includes(existing.status)) {
+  // "failed" is retryable: the admin sees the provider's error on the refunds
+  // screen and can send the refund again.
+  if (!["pending", "processing", "failed"].includes(existing.status)) {
     throw errors.conflict("This refund cannot be completed");
   }
 
@@ -625,9 +627,7 @@ export async function completeRefund(
         where: { id: existing.id },
         data: {
           status: "failed",
-          reason: `${existing.reason ?? ""} | Provider refund failed: ${
-            error instanceof Error ? error.message : "unknown error"
-          }`.trim()
+          failureMessage: error instanceof Error ? error.message : "Provider refund failed"
         }
       });
       throw error;
@@ -644,7 +644,8 @@ export async function completeRefund(
         status: "completed",
         completedAt: new Date(),
         bankReference: reference,
-        providerRefundId: providerRefundId ?? found.providerRefundId
+        providerRefundId: providerRefundId ?? found.providerRefundId,
+        failureMessage: null
       }
     });
     const payment = await tx.payment.findUnique({
