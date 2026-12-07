@@ -10,6 +10,12 @@ export default defineConfig([
     "out/**",
     "build/**",
     "src/generated/**",
+    // Local tooling and outputs that Git ignores; linting them reports
+    // warnings about code the repository does not own.
+    ".agents/**",
+    ".claude/**",
+    ".freebuff/**",
+    "visual-review/**",
     "next-env.d.ts"
   ]),
   {
