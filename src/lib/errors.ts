@@ -27,6 +27,8 @@ export const errors = {
     new ApiError(422, "UNPROCESSABLE", message, details),
   tooMany: (message = "Too many requests. Please try again later.") =>
     new ApiError(429, "RATE_LIMITED", message),
+  badGateway: (message = "The payment provider is unavailable") =>
+    new ApiError(502, "PROVIDER_UNAVAILABLE", message),
   server: (message = "Something went wrong") =>
     new ApiError(500, "INTERNAL_ERROR", message)
 };

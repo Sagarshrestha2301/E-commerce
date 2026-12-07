@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { errors } from "@/lib/errors";
 import { formatPaisa } from "@/lib/money";
 import { randomToken } from "@/lib/ids";
+import { getProviderAdapter } from "@/server/modules/payments/providers";
 
 type Provider = "esewa" | "khalti";
 
@@ -70,17 +71,90 @@ export async function startPaymentAttempt(userId: bigint, paymentPublicId: strin
     }
   });
 
-  // Sandbox/demo flow. A production adapter must build the provider payload
-  // from the current official eSewa/Khalti documentation and verify the
-  // response server-to-server. No financial state is set from a browser redirect.
+  const reference = attempt.requestReference ?? "";
+  const amountPaisa = Number(payment.amountPaisa);
+  const adapter = getProviderAdapter(payment.method);
+
+  // Real adapter when the provider credentials exist; otherwise development and
+  // tests keep the sandbox simulator. Either way no financial state is set from
+  // a browser redirect — the return handler verifies server-to-server.
+  if (adapter?.isConfigured()) {
+    try {
+      const initiation = await adapter.initiate({
+        reference,
+        amountPaisa,
+        orderNumber: payment.order.orderNumber,
+        orderPublicId: payment.order.publicId
+      });
+      return {
+        attemptId: reference,
+        provider: payment.method as Provider,
+        status: attempt.status,
+        amountPaisa,
+        mode: initiation.kind,
+        // eSewa has no hosted checkout: the customer is sent to a page that
+        // POSTs the signed form. Khalti returns its own hosted URL.
+        checkoutUrl:
+          initiation.kind === "form"
+            ? `/checkout/payment/redirect?ref=${encodeURIComponent(reference)}`
+            : initiation.url
+      };
+    } catch (error) {
+      await prisma.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: "failed",
+          completedAt: new Date(),
+          failureCode: "PROVIDER_INITIATION_FAILED",
+          failureMessage: error instanceof Error ? error.message : "Provider initiation failed"
+        }
+      });
+      throw error;
+    }
+  }
+
   return {
-    attemptId: attempt.requestReference,
+    attemptId: reference,
     provider: payment.method as Provider,
     status: attempt.status,
-    amountPaisa: Number(payment.amountPaisa),
-    checkoutUrl: `/checkout/payment/simulate?ref=${encodeURIComponent(
-      attempt.requestReference ?? ""
-    )}`
+    amountPaisa,
+    mode: "sandbox",
+    checkoutUrl: `/checkout/payment/simulate?ref=${encodeURIComponent(reference)}`
+  };
+}
+
+/**
+ * Rebuilds the signed eSewa form for the redirect page. The payload is
+ * deterministic, so a refresh re-posts the same transaction instead of creating
+ * a second attempt.
+ */
+export async function getProviderCheckoutForm(userId: bigint, reference: string) {
+  const attempt = await getAttemptByReference(reference);
+  if (attempt.payment.order.userId !== userId) {
+    throw errors.notFound("Payment attempt not found");
+  }
+  if (attempt.payment.status === "paid") {
+    throw errors.conflict("This payment is already complete");
+  }
+  const adapter = getProviderAdapter(attempt.payment.method);
+  if (!adapter?.isConfigured()) {
+    throw errors.notFound("This payment provider is not configured");
+  }
+  const initiation = await adapter.initiate({
+    reference,
+    amountPaisa: Number(attempt.amountPaisa),
+    orderNumber: attempt.payment.order.orderNumber,
+    orderPublicId: attempt.payment.order.publicId
+  });
+  if (initiation.kind !== "form") {
+    throw errors.badRequest("This provider uses a hosted checkout page");
+  }
+  return {
+    provider: attempt.payment.method,
+    orderNumber: attempt.payment.order.orderNumber,
+    amountPaisa: Number(attempt.amountPaisa),
+    action: initiation.action,
+    fields: initiation.fields
   };
 }
 
@@ -247,6 +321,116 @@ export async function simulateAttempt(
   });
 }
 
+/**
+ * Handles a real provider browser return (eSewa `data`, Khalti `pidx`).
+ *
+ * The query string is never trusted. The adapter verifies the signature and
+ * asks the provider server-to-server, and only the verified answer is allowed to
+ * move money. Settlement reuses `applySuccessfulPayment`, so duplicate, late and
+ * post-cancellation behaviour is identical to the webhook path.
+ */
+export async function settleProviderReturn(
+  provider: string,
+  reference: string,
+  params: URLSearchParams
+) {
+  const adapter = getProviderAdapter(provider);
+  if (!adapter?.isConfigured()) throw errors.notFound("Unknown payment provider");
+
+  const attempt = await getAttemptByReference(reference);
+  if (attempt.payment.method !== provider) throw errors.badRequest("Provider mismatch");
+
+  const verification = await adapter.verifyReturn(params, reference);
+  const orderId = attempt.payment.order.publicId;
+
+  // Keep an audit trail of every verified return, keyed so a refresh or a
+  // duplicate callback cannot be processed twice.
+  const eventId =
+    verification.transactionId ?? `${provider}:${reference}:${verification.outcome}`;
+  const event = await prisma.paymentProviderEvent.upsert({
+    where: {
+      provider_providerEventId: {
+        provider,
+        providerEventId: eventId
+      }
+    },
+    create: {
+      provider,
+      providerEventId: eventId,
+      eventType: `return.${verification.outcome}`,
+      paymentId: attempt.paymentId,
+      payload: verification.raw as never,
+      signatureValid: true
+    },
+    update: {}
+  });
+  if (event.processedAt) return { status: "duplicate", orderId };
+
+  if (verification.outcome === "pending") {
+    return { status: "pending", orderId };
+  }
+
+  if (verification.outcome === "failed") {
+    await prisma.$transaction(async (tx) => {
+      await tx.paymentAttempt.updateMany({
+        where: { id: attempt.id, status: "initiated" },
+        data: {
+          status: "failed",
+          completedAt: new Date(),
+          failureCode: "PROVIDER_DECLINED",
+          failureMessage: "The provider reported that the payment did not complete"
+        }
+      });
+      const successful = await tx.paymentAttempt.count({
+        where: { paymentId: attempt.paymentId, status: "succeeded" }
+      });
+      if (successful === 0) {
+        await tx.payment.updateMany({
+          where: { id: attempt.paymentId, status: "pending" },
+          data: { status: "failed" }
+        });
+      }
+    });
+    await prisma.paymentProviderEvent.update({
+      where: { id: event.id },
+      data: { processedAt: new Date() }
+    });
+    return { status: "failed", orderId };
+  }
+
+  // Verified as paid: the provider's amount and reference must match ours.
+  if (verification.amountPaisa === null || verification.amountPaisa !== Number(attempt.amountPaisa)) {
+    throw errors.badRequest("Payment amount does not match the order");
+  }
+  if (!verification.transactionId) {
+    throw errors.badRequest("The provider did not return a transaction id");
+  }
+
+  const result = await prisma.$transaction(async (tx) => {
+    const settled = await applySuccessfulPayment(tx, attempt.paymentId, verification.transactionId!);
+    await tx.paymentAttempt.updateMany({
+      where: { id: attempt.id, status: { not: "succeeded" } },
+      data: {
+        status: "succeeded",
+        completedAt: new Date(),
+        providerTransactionId: verification.transactionId
+      }
+    });
+    return settled;
+  });
+
+  await prisma.paymentProviderEvent.update({
+    where: { id: event.id },
+    data: { processedAt: new Date() }
+  });
+
+  return {
+    status: "paid",
+    orderId: result.orderId,
+    duplicate: "duplicate" in result ? result.duplicate : false
+  };
+}
+
 export async function handleProviderCallback(input: {
   provider: Provider;
   eventId: string;
@@ -394,26 +578,73 @@ export async function completeRefund(
   refundPublicId: string,
   bankReference?: string | null
 ) {
+  const existing = await prisma.refund.findUnique({
+    where: { publicId: refundPublicId },
+    include: { payment: { include: { refunds: true } } }
+  });
+  if (!existing) throw errors.notFound("Refund not found");
+  if (existing.status === "completed") return { status: "completed" };
+  if (!["pending", "processing"].includes(existing.status)) {
+    throw errors.conflict("This refund cannot be completed");
+  }
+
+  // Cash refunds leave the payment system, so the bank transfer must be
+  // traceable before the refund is recorded as completed.
+  const reference = bankReference ?? existing.bankReference;
+  if (existing.method === "bank_transfer" && !reference) {
+    throw errors.badRequest("Record the bank transfer reference before completing this refund");
+  }
+
+  // Ask the provider to move the money *before* the database transaction, so a
+  // slow or failing provider cannot hold row locks. Khalti is the only provider
+  // with a refund API; eSewa and COD stay manual.
+  const adapter = getProviderAdapter(existing.payment.method);
+  const capturedAmount = Number(existing.payment.amountPaisa);
+  const refundedBefore = existing.payment.refunds
+    .filter(
+      (item) => item.id !== existing.id && ["pending", "processing", "completed"].includes(item.status)
+    )
+    .reduce((sum, item) => sum + Number(item.amountPaisa), 0);
+  const isFull = refundedBefore + Number(existing.amountPaisa) >= capturedAmount;
+
+  let providerRefundId: string | null = null;
+  if (
+    existing.method === "original_payment" &&
+    adapter?.isConfigured() &&
+    existing.payment.providerReference
+  ) {
+    try {
+      const result = await adapter.refund({
+        transactionId: existing.payment.providerReference,
+        amountPaisa: Number(existing.amountPaisa),
+        isFull
+      });
+      providerRefundId = result.providerRefundId;
+    } catch (error) {
+      await prisma.refund.update({
+        where: { id: existing.id },
+        data: {
+          status: "failed",
+          reason: `${existing.reason ?? ""} | Provider refund failed: ${
+            error instanceof Error ? error.message : "unknown error"
+          }`.trim()
+        }
+      });
+      throw error;
+    }
+  }
+
   return prisma.$transaction(async (tx) => {
     const found = await tx.refund.findUnique({ where: { publicId: refundPublicId } });
     if (!found) throw errors.notFound("Refund not found");
     if (found.status === "completed") return { status: "completed" };
-    // Cash refunds leave the payment system, so the bank transfer must be
-    // traceable before the refund is recorded as completed.
-    const reference = bankReference ?? found.bankReference;
-    if (found.method === "bank_transfer" && !reference) {
-      throw errors.badRequest("Record the bank transfer reference before completing this refund");
-    }
-    if (!["pending", "processing"].includes(found.status)) {
-      throw errors.conflict("This refund cannot be completed");
-    }
     const refund = await tx.refund.update({
       where: { id: found.id },
       data: {
         status: "completed",
         completedAt: new Date(),
         bankReference: reference,
-        providerRefundId: found.method === "original_payment" ? `RF-${randomToken(8)}` : null
+        providerRefundId: providerRefundId ?? found.providerRefundId
       }
     });
     const payment = await tx.payment.findUnique({
@@ -433,10 +664,19 @@ export async function completeRefund(
         action: "refund.completed",
         entityType: "refund",
         entityId: refund.publicId,
-        afterData: { status: "completed", bankReference: refund.bankReference }
+        afterData: {
+          status: "completed",
+          bankReference: refund.bankReference,
+          providerRefundId: refund.providerRefundId,
+          provider: providerRefundId ? existing.payment.method : "manual"
+        }
       }
     });
-    return { status: "completed" };
+    return {
+      status: "completed",
+      provider: providerRefundId ? existing.payment.method : "manual",
+      providerRefundId
+    };
   });
 }
 
