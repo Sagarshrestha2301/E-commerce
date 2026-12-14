@@ -1173,25 +1173,16 @@ details[open] > *:not(summary) {
   transition: letter-spacing 520ms var(--ease-out);
 }
 
-/* Each letter lights on its own, left to right, and stays lit. */
+/* Only the letter under the pointer lights up. */
 .footer-wordmark span {
   transition:
     color 200ms var(--ease),
     -webkit-text-stroke-color 200ms var(--ease);
 }
 
-/* One letter is lit at a time; the light walks the word and repeats. */
-@keyframes letter-scan {
-  0%,
-  19.9% {
-    color: var(--highlight);
-    -webkit-text-stroke-color: var(--highlight);
-  }
-  20%,
-  100% {
-    color: transparent;
-    -webkit-text-stroke-color: color-mix(in srgb, var(--on-band) 32%, transparent);
-  }
+.footer-wordmark span:hover {
+  color: var(--highlight);
+  -webkit-text-stroke-color: var(--highlight);
 }
 
 @media (max-width: 639px) {
@@ -1210,43 +1201,16 @@ details[open] > *:not(summary) {
   }
 }
 
-/* 5 letters x 320ms = one 1.6s pass. Each letter is lit for its own 320ms
-   slice, then goes back to an outline, so the word never lights all at once. */
-.footer-wordmark:hover span {
-  animation: letter-scan 1600ms linear infinite;
-}
-
-.footer-wordmark:hover span:nth-child(2) {
-  animation-delay: 320ms;
-}
-
-.footer-wordmark:hover span:nth-child(3) {
-  animation-delay: 640ms;
-}
-
-.footer-wordmark:hover span:nth-child(4) {
-  animation-delay: 960ms;
-}
-
-.footer-wordmark:hover span:nth-child(5) {
-  animation-delay: 1280ms;
-}
-
-/* With reduced motion the word keeps its width and only changes colour. */
+/* Reduced motion: the word keeps its width and the hovered letter still lights
+   up, with no fade or movement. */
 @media (prefers-reduced-motion: reduce) {
   .footer-wordmark,
   .footer-wordmark span {
     transition: none;
   }
 
-  .footer-wordmark:hover {
+  .footer-wordmark:is(:hover, :active) {
     letter-spacing: -0.05em;
-  }
-
-  .footer-wordmark:hover span {
-    animation: none;
-    color: var(--highlight);
-    -webkit-text-stroke-color: var(--highlight);
   }
 }
 
