@@ -257,7 +257,11 @@ async function seedCatalog() {
       compareAtPaisa: 520000,
       category: "tops",
       audiences: ["women", "unisex"],
-      image: "ivory-linen-shirt.jpg",
+      images: [
+        { file: "ivory-linen-shirt-1.jpg", alt: "Ivory linen shirt worn open, full length" },
+        { file: "ivory-linen-shirt-2.jpg", alt: "Ivory linen shirt, front view in daylight" },
+        { file: "ivory-linen-shirt-3.jpg", alt: "Ivory linen shirt against a plain wall" }
+      ],
       variants: [
         { sku: "LINEN-IVORY-S", size: "s", color: "ivory", material: "linen", stock: 14 },
         { sku: "LINEN-IVORY-M", size: "m", color: "ivory", material: "linen", stock: 18 },
@@ -281,7 +285,11 @@ async function seedCatalog() {
       compareAtPaisa: null,
       category: "outerwear",
       audiences: ["women"],
-      image: "espresso-wool-coat.jpg",
+      images: [
+        { file: "espresso-wool-coat-1.jpg", alt: "Espresso wool coat belted, full length" },
+        { file: "espresso-wool-coat-2.jpg", alt: "Espresso wool coat with a notched lapel" },
+        { file: "espresso-wool-coat-3.jpg", alt: "Espresso wool coat worn on a city street" }
+      ],
       variants: [
         { sku: "COAT-ESP-S", size: "s", color: "espresso", material: "wool", stock: 5 },
         { sku: "COAT-ESP-M", size: "m", color: "espresso", material: "wool", stock: 8 },
@@ -304,7 +312,11 @@ async function seedCatalog() {
       compareAtPaisa: 260000,
       category: "tops",
       audiences: ["men", "unisex"],
-      image: "charcoal-relaxed-tee.jpg",
+      images: [
+        { file: "charcoal-relaxed-tee-1.jpg", alt: "Charcoal relaxed tee, front view" },
+        { file: "charcoal-relaxed-tee-2.jpg", alt: "Charcoal relaxed tee worn with denim" },
+        { file: "charcoal-relaxed-tee-3.jpg", alt: "Charcoal relaxed tee in daylight" }
+      ],
       variants: [
         { sku: "TEE-CHAR-S", size: "s", color: "charcoal", material: "cotton", stock: 22 },
         { sku: "TEE-CHAR-M", size: "m", color: "charcoal", material: "cotton", stock: 30 },
@@ -328,7 +340,11 @@ async function seedCatalog() {
       compareAtPaisa: null,
       category: "traditional",
       audiences: ["men", "women", "unisex"],
-      image: "handwoven-heritage-kurta.jpg",
+      images: [
+        { file: "handwoven-heritage-kurta-1.jpg", alt: "Cream handwoven kurta, full length" },
+        { file: "handwoven-heritage-kurta-2.jpg", alt: "Cream handwoven kurta worn outdoors" },
+        { file: "handwoven-heritage-kurta-3.jpg", alt: "Cream handwoven kurta by a railing" }
+      ],
       variants: [
         { sku: "KURTA-SAND-S", size: "s", color: "sand", material: "cotton", stock: 10 },
         { sku: "KURTA-SAND-M", size: "m", color: "sand", material: "cotton", stock: 12 },
@@ -349,7 +365,11 @@ async function seedCatalog() {
       compareAtPaisa: 1080000,
       category: "dresses",
       audiences: ["women"],
-      image: "terracotta-pleated-dress.jpg",
+      images: [
+        { file: "terracotta-pleated-dress-1.jpg", alt: "Terracotta dress, studio front view" },
+        { file: "terracotta-pleated-dress-2.jpg", alt: "Terracotta dress with a tie waist, detail" },
+        { file: "terracotta-pleated-dress-3.jpg", alt: "Terracotta dress worn on the beach" }
+      ],
       variants: [
         { sku: "DRESS-TER-S", size: "s", color: "terracotta", material: "silk-blend", stock: 6 },
         { sku: "DRESS-TER-M", size: "m", color: "terracotta", material: "silk-blend", stock: 9 },
@@ -370,7 +390,11 @@ async function seedCatalog() {
       compareAtPaisa: null,
       category: "bottoms",
       audiences: ["women", "unisex"],
-      image: "sand-tailored-trousers.jpg",
+      images: [
+        { file: "sand-tailored-trousers-1.jpg", alt: "Sand wide-leg trousers, back view" },
+        { file: "sand-tailored-trousers-2.jpg", alt: "Sand wide-leg trousers with a matching jacket" },
+        { file: "sand-tailored-trousers-3.jpg", alt: "Sand wide-leg trousers, side view" }
+      ],
       variants: [
         { sku: "TROUSER-SAND-S", size: "s", color: "sand", material: "cotton", stock: 11 },
         { sku: "TROUSER-SAND-M", size: "m", color: "sand", material: "cotton", stock: 15 },
@@ -414,19 +438,32 @@ async function seedCatalog() {
       }
     });
 
-    const imageKey = `products/${product.image}`;
-    await prisma.productImage.upsert({
-      where: { storageKey: imageKey },
-      create: {
-        productId: productRow.id,
-        storageKey: imageKey,
-        imageUrl: `/images/products/${product.image}`,
-        altText: product.name,
-        isPrimary: true,
-        sortOrder: 1
-      },
-      update: { productId: productRow.id }
+    // Each product carries a small gallery. Rows for files that are no longer
+    // listed are removed, so a re-seed never leaves a stale image behind.
+    const imageKeys = product.images.map((image) => `products/${image.file}`);
+    await prisma.productImage.deleteMany({
+      where: { productId: productRow.id, storageKey: { notIn: imageKeys } }
     });
+    for (const [index, image] of product.images.entries()) {
+      const storageKey = `products/${image.file}`;
+      await prisma.productImage.upsert({
+        where: { storageKey },
+        create: {
+          productId: productRow.id,
+          storageKey,
+          imageUrl: `/images/products/${image.file}`,
+          altText: image.alt,
+          isPrimary: index === 0,
+          sortOrder: index + 1
+        },
+        update: {
+          productId: productRow.id,
+          altText: image.alt,
+          isPrimary: index === 0,
+          sortOrder: index + 1
+        }
+      });
+    }
 
     for (const variant of product.variants) {
       const [size, color, material] = await Promise.all([

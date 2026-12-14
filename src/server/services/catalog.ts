@@ -52,6 +52,8 @@ export function productCard(product: ProductWithRelations) {
         }
       : null,
     image: product.images[0] ? productImageUrl(product.images[0]) : null,
+    // Second photo, shown on hover and focus in the grid.
+    hoverImage: product.images[1] ? productImageUrl(product.images[1]) : null,
     altText: product.images[0]?.altText ?? product.name,
     categories: product.categories.map(({ category }) => ({
       id: category.publicId,
