@@ -242,7 +242,7 @@ export default async function HomePage() {
       </section>
 
       <section className="shell mt-14 md:mt-20">
-        <div className="grid gap-x-6 gap-y-8 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal grid gap-x-6 gap-y-8 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {serviceNotes.map((note) => (
             <div key={note.title}>
               <svg

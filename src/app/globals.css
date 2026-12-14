@@ -296,6 +296,26 @@ img {
   width: 100%;
 }
 
+/* The divider draws across as its region enters. Decorative only: without
+   support, or with reduced motion, it is simply a finished line. */
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .stitch-rule {
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      animation: stitch-draw-x linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes stitch-draw-x {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 .stitch-v {
   width: 1px;
   background-image: repeating-linear-gradient(
@@ -362,7 +382,7 @@ img {
   transform-origin: 50% 0;
 }
 
-@supports (animation-timeline: scroll()) {
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   @media (prefers-reduced-motion: no-preference) {
     .stitch-progress::after {
       animation: stitch-draw linear both;
@@ -448,6 +468,13 @@ img {
   background: color-mix(in srgb, var(--action) 84%, var(--text));
   border-color: color-mix(in srgb, var(--action) 84%, var(--text));
   color: var(--on-action);
+}
+
+/* Lift only where a real pointer can hover. Touch keeps the colour change. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .btn-accent {
@@ -664,11 +691,28 @@ img {
   text-decoration-color: color-mix(in srgb, var(--link) 55%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
-  transition: text-decoration-color 160ms ease;
+  transition:
+    text-decoration-color 160ms ease,
+    text-underline-offset 160ms ease;
 }
 
-.link-underline:hover {
+.link-underline:hover,
+.link-underline:focus-visible {
   text-decoration-color: var(--link);
+  text-underline-offset: 3px;
+}
+
+/* Links on the dark band get a quiet underline that appears on hover. */
+.band a:not(.btn) {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-1) var(--ease);
+}
+
+.band a:not(.btn):hover,
+.band a:not(.btn):focus-visible {
+  text-decoration-color: currentColor;
 }
 
 .textlink {
@@ -694,13 +738,32 @@ img {
     opacity 300ms var(--ease);
 }
 
-.group:hover .image-shell img {
-  transform: scale(1.02);
+@media (hover: hover) {
+  .group:hover .image-shell img {
+    transform: scale(1.02);
+  }
+
+  .product-card:hover .image-shell img {
+    transform: scale(1.03);
+  }
 }
 
-.product-card:hover .image-shell img,
 .product-card:focus-visible .image-shell img {
   transform: scale(1.03);
+}
+
+/* The name underlines itself on hover and on keyboard focus. */
+.product-card .product-name {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur-2) var(--ease);
+}
+
+.product-card:hover .product-name,
+.product-card:focus-visible .product-name {
+  text-decoration-color: color-mix(in srgb, var(--text) 45%, transparent);
 }
 
 .product-card[data-sold-out="true"] .image-shell img {
@@ -747,6 +810,37 @@ img {
     var(--action) 0 5px,
     transparent 5px 9px
   );
+}
+
+/* Hover and focus preview the same stitch in a quieter colour. */
+.nav-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.5rem;
+  height: 2px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text) 40%, transparent) 0 5px,
+    transparent 5px 9px
+  );
+  opacity: 0;
+  transform: scaleX(0.55);
+  transform-origin: 0 50%;
+  transition:
+    opacity var(--dur-1) var(--ease),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.nav-link:hover::before,
+.nav-link:focus-visible::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.nav-link[data-active="true"]::before {
+  opacity: 0;
 }
 
 .menu-link {
@@ -867,6 +961,12 @@ img {
   color: #ffffff;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .wa-tag:hover {
+    transform: translateY(-2px);
+  }
+}
+
 @media (max-width: 639px) {
   .wa-tag {
     padding: 0.75rem 1rem;
@@ -977,7 +1077,7 @@ details[open] > *:not(summary) {
   animation: none;
 }
 
-@supports (animation-timeline: view()) {
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal,
     .media-reveal {
@@ -1034,21 +1134,119 @@ details[open] > *:not(summary) {
 }
 
 /* Footer wordmark: one oversized piece of type, drawn as an outline. */
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .footer-wordmark {
+      animation: wordmark-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+@keyframes wordmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(10%);
+  }
+}
+
+/* Holds the wordmark so its width can be measured in container units. */
+.wordmark-box {
+  container-type: inline-size;
+}
+
 .footer-wordmark {
+  /* Measured width of the five glyphs, trailing spacing included, divided by
+     the font size. The ratio holds at every size. */
+  --wordmark-size: min(25vw, 19rem);
+  --wordmark-glyphs: calc(2.858 * var(--wordmark-size));
   font-family: var(--font-display);
   font-weight: 700;
   font-variation-settings: "wdth" 88;
-  font-size: clamp(4.5rem, 25vw, 19rem);
+  font-size: var(--wordmark-size);
   line-height: 0.76;
   letter-spacing: -0.05em;
   color: transparent;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--on-band) 32%, transparent);
   user-select: none;
+  transition: letter-spacing 520ms var(--ease-out);
+}
+
+/* Each letter lights on its own, left to right, and stays lit. */
+.footer-wordmark span {
+  transition:
+    color 200ms var(--ease),
+    -webkit-text-stroke-color 200ms var(--ease);
+}
+
+/* One letter is lit at a time; the light walks the word and repeats. */
+@keyframes letter-scan {
+  0%,
+  19.9% {
+    color: var(--highlight);
+    -webkit-text-stroke-color: var(--highlight);
+  }
+  20%,
+  100% {
+    color: transparent;
+    -webkit-text-stroke-color: color-mix(in srgb, var(--on-band) 32%, transparent);
+  }
 }
 
 @media (max-width: 639px) {
   .footer-wordmark {
-    font-size: 24vw;
+    --wordmark-size: 24vw;
+    --wordmark-glyphs: calc(2.904 * var(--wordmark-size));
+  }
+}
+
+/* On hover the four letter gaps take up the rest of the footer width, so the
+   word ends flush with the right edge. Falls back to colour only if the
+   browser cannot measure the box. */
+@supports (container-type: inline-size) {
+  .footer-wordmark:hover {
+    letter-spacing: calc((100cqw - var(--wordmark-glyphs)) / 4);
+  }
+}
+
+/* 5 letters x 320ms = one 1.6s pass. Each letter is lit for its own 320ms
+   slice, then goes back to an outline, so the word never lights all at once. */
+.footer-wordmark:hover span {
+  animation: letter-scan 1600ms linear infinite;
+}
+
+.footer-wordmark:hover span:nth-child(2) {
+  animation-delay: 320ms;
+}
+
+.footer-wordmark:hover span:nth-child(3) {
+  animation-delay: 640ms;
+}
+
+.footer-wordmark:hover span:nth-child(4) {
+  animation-delay: 960ms;
+}
+
+.footer-wordmark:hover span:nth-child(5) {
+  animation-delay: 1280ms;
+}
+
+/* With reduced motion the word keeps its width and only changes colour. */
+@media (prefers-reduced-motion: reduce) {
+  .footer-wordmark,
+  .footer-wordmark span {
+    transition: none;
+  }
+
+  .footer-wordmark:hover {
+    letter-spacing: -0.05em;
+  }
+
+  .footer-wordmark:hover span {
+    animation: none;
+    color: var(--highlight);
+    -webkit-text-stroke-color: var(--highlight);
   }
 }
 

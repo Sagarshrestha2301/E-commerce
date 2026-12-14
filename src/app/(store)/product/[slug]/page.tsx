@@ -167,7 +167,7 @@ export default async function ProductPage({
         </div>
       </div>
 
-      <section className="mt-16 border-t border-line pt-10">
+      <section className="reveal mt-16 border-t border-line pt-10">
         <div className="flex items-end justify-between">
           <h2 className="text-2xl md:text-3xl">Reviews</h2>
           <p className="text-[11.5px] text-[var(--muted)]">
@@ -205,7 +205,7 @@ export default async function ProductPage({
       </section>
 
       {related.products.length > 1 ? (
-        <section className="mt-20">
+        <section className="reveal mt-20">
           <h2 className="text-2xl md:text-3xl">You may also like</h2>
           <div className="stagger mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
             {related.products.filter((item) => item.slug !== product.slug).slice(0, 4).map((item) => (

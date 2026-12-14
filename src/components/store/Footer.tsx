@@ -83,9 +83,9 @@ export function Footer({ contactPhone, contactEmail }: { contactPhone: string; c
         ))}
       </div>
 
-      <div className="shell overflow-hidden pb-2 pt-8">
+      <div className="shell wordmark-box overflow-hidden pb-2 pt-8">
         <p aria-hidden="true" className="footer-wordmark">
-          AARAM
+          <span>A</span><span>A</span><span>R</span><span>A</span><span>M</span>
         </p>
       </div>
 

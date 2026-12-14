@@ -73,7 +73,7 @@ export function ProductCard({
       </div>
 
       <div className="mt-2.5">
-        <p className="text-[14px] leading-5 text-ink">{product.name}</p>
+        <p className="product-name text-[14px] leading-5 text-ink">{product.name}</p>
         <div className="mt-1 flex flex-col gap-0.5 text-[14px] tabular-nums sm:flex-row sm:items-baseline sm:gap-2">
           <p className={discount > 0 ? "font-semibold text-action" : "font-semibold text-ink"}>
             {product.price.formatted}
