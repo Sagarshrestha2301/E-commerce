@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/client";
 import { whatsappHref } from "@/lib/whatsapp";
+import { ThemeToggle } from "@/components/store/ThemeToggle";
 
 const navLinks = [
   { href: "/shop?audience=women", label: "Women" },
@@ -13,16 +14,9 @@ const navLinks = [
   { href: "/shop?sale=true", label: "Sale" }
 ];
 
-const announcements = [
-  "Cash on delivery across Nepal",
-  "3-day size exchanges",
-  "Kathmandu Valley in 1–2 days",
-  "Call us for sizing help"
-];
-
 function SearchIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
       <circle cx="11" cy="11" r="6.5" />
       <path d="m16 16 4 4" strokeLinecap="round" />
     </svg>
@@ -31,7 +25,7 @@ function SearchIcon() {
 
 function UserIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
       <circle cx="12" cy="8" r="3.5" />
       <path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6" strokeLinecap="round" />
     </svg>
@@ -40,7 +34,7 @@ function UserIcon() {
 
 function HeartIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M12 20s-7-4.5-7-9.2A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.8C19 15.5 12 20 12 20Z" strokeLinejoin="round" />
     </svg>
   );
@@ -48,7 +42,7 @@ function HeartIcon() {
 
 function BagIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6">
       <path d="M5 8h14l-1 12H6L5 8Z" strokeLinejoin="round" />
       <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
     </svg>
@@ -63,9 +57,14 @@ export function Header({ contactPhone }: { contactPhone: string }) {
   const [signedIn, setSignedIn] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [search, setSearchParams] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const activeHref =
+    pathname === "/shop"
+      ? navLinks.find((link) => search && link.href.endsWith(search))?.href
+      : undefined;
 
   useEffect(() => {
     let active = true;
@@ -92,6 +91,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
   useEffect(() => {
     setOpen(false);
     setSearchOpen(false);
+    setSearchParams(window.location.search);
   }, [pathname]);
 
   useEffect(() => {
@@ -141,7 +141,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
     };
   }, [open, searchOpen]);
 
-  function search(event: React.FormEvent) {
+  function submitSearch(event: React.FormEvent) {
     event.preventDefault();
     const value = query.trim();
     if (value.length >= 2) {
@@ -158,36 +158,22 @@ export function Header({ contactPhone }: { contactPhone: string }) {
 
   return (
     <>
-      <div className="bg-ink text-paper">
-        <div className="ticker shell flex h-8 items-center overflow-hidden text-[10.5px] tracking-[0.02em]">
-          <div className="ticker-track">
-            {[0, 1].map((copy) => (
-              <div
-                key={copy}
-                aria-hidden={copy === 1}
-                className="flex shrink-0 items-center gap-6 pr-6"
-              >
-                {announcements.map((message) => (
-                  <span key={message} className="flex items-center gap-6 whitespace-nowrap">
-                    {message}
-                    <span aria-hidden="true" className="text-paper/30">·</span>
-                  </span>
-                ))}
-                <a
-                  href={`tel:${contactPhone}`}
-                  tabIndex={copy === 1 ? -1 : undefined}
-                  className="whitespace-nowrap underline decoration-paper/30 underline-offset-4"
-                >
-                  {contactPhone}
-                </a>
-              </div>
-            ))}
-          </div>
+      <div className="bg-surface text-ink">
+        <div className="shell flex flex-wrap items-center justify-center gap-x-5 gap-y-0.5 py-2 text-center text-[12.5px] sm:justify-between">
+          <p>Cash on delivery</p>
+          <p>Easy returns</p>
+          <p>
+            Call{" "}
+            <a href={`tel:${contactPhone}`} className="textlink font-semibold">
+              {contactPhone}
+            </a>
+            , 10am–7pm
+          </p>
         </div>
       </div>
 
       <header
-        className="site-header sticky top-0 z-50 border-b border-line bg-paper/95 backdrop-blur-md"
+        className="site-header sticky top-0 z-50 border-b border-line bg-bg/95 backdrop-blur-md"
         data-scrolled={scrolled}
         data-hidden={hidden}
         onFocusCapture={() => setHidden(false)}
@@ -201,25 +187,23 @@ export function Header({ contactPhone }: { contactPhone: string }) {
             className="-ml-2 flex h-11 w-11 flex-col items-center justify-center gap-[5px] md:hidden"
             onClick={() => setOpen((value) => !value)}
           >
-            <span className="h-px w-5 bg-ink" />
-            <span className="h-px w-5 bg-ink" />
-            <span className="h-px w-5 bg-ink" />
+            <span className="h-[1.5px] w-5 bg-ink" />
+            <span className="h-[1.5px] w-5 bg-ink" />
+            <span className="h-[1.5px] w-5 bg-ink" />
           </button>
 
-          <Link
-            href="/"
-            aria-label="AARAM home"
-            className="font-display text-[1.55rem] leading-none tracking-[-0.01em]"
-          >
-            AARAM<span className="text-accent">.</span>
+          <Link href="/" aria-label="AARAM home" className="font-display text-[1.6rem] leading-none tracking-[-0.03em]">
+            AARAM
           </Link>
 
-          <nav aria-label="Main navigation" className="ml-6 hidden items-center gap-6 text-[13.5px] md:flex">
+          <nav aria-label="Main navigation" className="ml-6 hidden items-center gap-7 text-[14px] md:flex">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="nav-link text-ink/75 transition-colors hover:text-ink"
+                data-active={activeHref === link.href}
+                aria-current={activeHref === link.href ? "page" : undefined}
+                className="nav-link text-ink/80 transition-colors hover:text-ink"
               >
                 {link.label}
               </Link>
@@ -237,6 +221,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
             >
               <SearchIcon />
             </button>
+            <ThemeToggle />
             <Link
               href={signedIn ? "/account" : "/login"}
               aria-label={signedIn ? "My account" : "Sign in"}
@@ -259,7 +244,7 @@ export function Header({ contactPhone }: { contactPhone: string }) {
               <BagIcon />
               <span
                 key={cartCount}
-                className="count-bump inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] tabular-nums text-paper"
+                className="count-bump inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1 text-[11px] font-semibold tabular-nums text-on-action"
               >
                 {cartCount}
               </span>
@@ -268,9 +253,9 @@ export function Header({ contactPhone }: { contactPhone: string }) {
         </div>
 
         {searchOpen ? (
-          <div id="site-search" className="panel-in border-t border-line bg-paper">
+          <div id="site-search" className="panel-in border-t border-line bg-bg">
             <div className="shell py-5">
-              <form onSubmit={search} className="flex items-center gap-3">
+              <form onSubmit={submitSearch} className="flex items-center gap-3">
                 <SearchIcon />
                 <label htmlFor="header-search" className="sr-only">
                   Search products
@@ -283,26 +268,26 @@ export function Header({ contactPhone }: { contactPhone: string }) {
                   placeholder="Search shirts, dresses, kurta…"
                   className="min-w-0 flex-1 border-none bg-transparent py-1 text-[16px] outline-none placeholder:text-ink/65"
                 />
-                <button type="submit" className="btn h-11 min-h-11 shrink-0 px-4 text-[12px]">
+                <button type="submit" className="btn h-11 min-h-11 shrink-0 px-5 text-[13px]">
                   Search
                 </button>
                 <button
                   type="button"
                   aria-label="Close search"
                   onClick={() => setSearchOpen(false)}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center text-ink/60 hover:text-ink"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-ink/70 hover:text-ink"
                 >
                   ×
                 </button>
               </form>
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--muted)]">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
                 <span>Popular</span>
                 {["Linen", "Kurta", "Dress", "Trousers"].map((term) => (
                   <button
                     key={term}
                     type="button"
                     onClick={() => quickSearch(term)}
-                    className="border-b border-line pb-0.5 transition-colors hover:border-ink hover:text-ink"
+                    className="rounded-full border border-line px-3 py-1 transition-colors hover:border-ink hover:text-ink"
                   >
                     {term}
                   </button>
@@ -313,44 +298,47 @@ export function Header({ contactPhone }: { contactPhone: string }) {
         ) : null}
 
         {open ? (
-          <div id="mobile-menu" className="panel-in border-t border-line bg-paper md:hidden">
-            <div className="shell py-6">
-              <nav aria-label="Mobile navigation" className="border-t border-line">
+          <div id="mobile-menu" className="panel-in border-t border-line bg-bg md:hidden">
+            <div className="shell py-5">
+              <nav aria-label="Mobile navigation">
                 {navLinks.map((link, index) => (
                   <Link
                     key={link.href}
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="menu-link flex items-baseline justify-between border-b border-line py-3.5 transition-colors hover:text-[var(--accent)]"
-                    style={{ animationDelay: `${120 + index * 55}ms` }}
+                    className="menu-link flex items-center justify-between border-b border-dashed border-line-strong py-3.5 transition-colors hover:text-action"
+                    style={{ animationDelay: `${100 + index * 50}ms` }}
                   >
                     <span className="font-display text-[1.5rem]">{link.label}</span>
-                    <span className="text-[11px] tabular-nums text-[var(--muted)]">
-                      {String(index + 1).padStart(2, "0")}
+                    <span aria-hidden="true" className="text-sm text-muted">
+                      →
                     </span>
                   </Link>
                 ))}
               </nav>
-              <div className="mt-5 grid grid-cols-2 gap-3 text-[13px] text-ink/75">
-                <Link href={signedIn ? "/account" : "/login"}>
+              <div className="mt-5 grid grid-cols-2 gap-2 text-[14px] text-ink/80">
+                <Link href={signedIn ? "/account" : "/login"} className="flex min-h-11 items-center">
                   {signedIn ? "My account" : "Sign in"}
                 </Link>
-                <Link href="/wishlist">Saved pieces</Link>
-                <Link href="/account/orders">Track order</Link>
-                <Link href="/contact">Help &amp; contact</Link>
+                <Link href="/wishlist" className="flex min-h-11 items-center">
+                  Saved pieces
+                </Link>
+                <Link href="/account/orders" className="flex min-h-11 items-center">
+                  Track order
+                </Link>
+                <Link href="/contact" className="flex min-h-11 items-center">
+                  Help &amp; contact
+                </Link>
               </div>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-ink/70">
-                <a
-                  href={`tel:${contactPhone}`}
-                  className="underline decoration-line underline-offset-4"
-                >
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-dashed border-line-strong pt-4 text-[13px] text-ink/80">
+                <a href={`tel:${contactPhone}`} className="flex min-h-11 items-center">
                   Call {contactPhone}
                 </a>
                 <a
                   href={whatsappHref(contactPhone, "Hi AARAM, I'd like help with an order.")}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline decoration-line underline-offset-4"
+                  className="flex min-h-11 items-center textlink"
                 >
                   WhatsApp us
                 </a>
