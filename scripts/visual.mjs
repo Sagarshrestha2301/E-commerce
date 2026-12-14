@@ -10,8 +10,8 @@
  *
  * It also asserts the things a screenshot cannot be trusted to show:
  * horizontal overflow, missing titles, rendered error pages, redirects away
- * from protected routes, JavaScript exceptions, the scrolled header state and
- * the scroll progress bar.
+ * from protected routes, JavaScript exceptions, the scrolled header state,
+ * the reading stitch and that reduced motion leaves content visible.
  *
  *   npm run visual
  *   node scripts/visual.mjs --base http://localhost:3000 --out visual-review
@@ -441,7 +441,12 @@ async function run() {
       // Headless Chrome can report reduced motion by default, which would make
       // every "normal" screenshot static and the reduced-motion pass vacuous.
       await page.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value: "no-preference" }]
+        features: [
+          { name: "prefers-reduced-motion", value: "no-preference" },
+          // Pin the scheme so the main screenshots are the light theme and do
+          // not change with the machine that runs the harness.
+          { name: "prefers-color-scheme", value: "light" }
+        ]
       });
 
       for (const route of selected) {
@@ -493,13 +498,14 @@ async function run() {
         page,
         `(() => {
           const header = document.querySelector(".site-header");
-          const progress = document.querySelector(".scroll-progress");
+          const progress = document.querySelector(".stitch-progress");
           const style = progress ? getComputedStyle(progress) : null;
+          const thread = progress ? getComputedStyle(progress, "::after") : null;
           return {
             hidden: header?.dataset.hidden,
             progressDisplay: style?.display ?? "missing",
-            progressAnimation: style?.animationName ?? "missing",
-            progressTransform: style?.transform ?? "missing",
+            progressAnimation: thread?.animationName ?? "missing",
+            progressTransform: thread?.transform ?? "missing",
             reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches
           };
         })()`
@@ -508,18 +514,24 @@ async function run() {
       else fail(`${tag} normal motion preference is active`, "headless reported reduce");
       if (scrolled.hidden === "true") pass(`${tag} header hides on scroll down`);
       else fail(`${tag} header hides on scroll down`, `data-hidden=${scrolled.hidden}`);
-      if (scrolled.progressDisplay !== "none" && scrolled.progressAnimation === "scroll-progress") {
-        pass(`${tag} reading progress is present`);
+      // The reading line is a desktop affordance; phones keep the full width.
+      if (viewport.width < 1180 && scrolled.progressDisplay === "none") {
+        pass(`${tag} reading stitch is off on narrow screens`);
+      } else if (scrolled.progressDisplay !== "none" && scrolled.progressAnimation === "stitch-draw") {
+        pass(`${tag} reading stitch is present`);
       } else {
         fail(
-          `${tag} reading progress is present`,
+          `${tag} reading stitch is present`,
           `display=${scrolled.progressDisplay} animation=${scrolled.progressAnimation}`
         );
       }
-      if (scrolled.progressTransform !== "none" && scrolled.progressTransform !== "missing") {
-        pass(`${tag} reading progress follows scroll`);
+      if (
+        viewport.width < 1180 ||
+        (scrolled.progressTransform !== "none" && scrolled.progressTransform !== "missing")
+      ) {
+        pass(`${tag} reading stitch follows scroll`);
       } else {
-        fail(`${tag} reading progress follows scroll`, `transform=${scrolled.progressTransform}`);
+        fail(`${tag} reading stitch follows scroll`, `transform=${scrolled.progressTransform}`);
       }
 
       await evaluate(page, "window.scrollBy(0, -320)");
@@ -542,33 +554,67 @@ async function run() {
       const reduced = await evaluate(
         page,
         `(() => {
-          const reveal = document.querySelector(".media-reveal");
-          const progress = document.querySelector(".scroll-progress");
+          const reveal = document.querySelector(".reveal");
+          const progress = document.querySelector(".stitch-progress");
           const hero = document.querySelector(".hero-copy > *");
           const wordmark = document.querySelector(".footer-wordmark");
+          const heroStyle = hero ? getComputedStyle(hero) : null;
           return {
             media: matchMedia("(prefers-reduced-motion: reduce)").matches,
             revealClip: reveal ? getComputedStyle(reveal).clipPath : "missing",
+            revealOpacity: reveal ? getComputedStyle(reveal).opacity : "missing",
             progressDisplay: progress ? getComputedStyle(progress).display : "missing",
-            heroAnimation: hero ? getComputedStyle(hero).animationName : "missing",
+            heroAnimation: heroStyle?.animationName ?? "missing",
+            heroDuration: heroStyle?.animationDuration ?? "missing",
             wordmarkOpacity: wordmark ? getComputedStyle(wordmark).opacity : "missing"
           };
         })()`
       );
       if (reduced.media) pass(`${tag} reduced-motion media query is active`);
       else fail(`${tag} reduced-motion media query is active`, "matchMedia false");
-      if (reduced.revealClip === "none") pass(`${tag} reveals are not clipped`);
-      else fail(`${tag} reveals are not clipped`, `clip-path=${reduced.revealClip}`);
-      if (reduced.progressDisplay === "none") pass(`${tag} reading progress is hidden`);
-      else fail(`${tag} reading progress is hidden`, `display=${reduced.progressDisplay}`);
-      if (reduced.heroAnimation === "none") pass(`${tag} hero entrance is disabled`);
-      else fail(`${tag} hero entrance is disabled`, `animation-name=${reduced.heroAnimation}`);
+      if (reduced.revealClip === "none" && reduced.revealOpacity === "1") {
+        pass(`${tag} reveals resolve to visible content`);
+      } else {
+        fail(
+          `${tag} reveals resolve to visible content`,
+          `clip-path=${reduced.revealClip} opacity=${reduced.revealOpacity}`
+        );
+      }
+      if (reduced.progressDisplay === "none") pass(`${tag} reading stitch is hidden`);
+      else fail(`${tag} reading stitch is hidden`, `display=${reduced.progressDisplay}`);
+      // Browsers shorten animation-duration to a near-zero value under reduce,
+      // and report it either as "0.01ms" or as a small number of seconds.
+      const heroSeconds = reduced.heroDuration.endsWith("s")
+        ? parseFloat(reduced.heroDuration)
+        : Number.NaN;
+      if (reduced.heroAnimation === "none" || heroSeconds <= 0.02) {
+        pass(`${tag} hero entrance is disabled`);
+      } else {
+        fail(
+          `${tag} hero entrance is disabled`,
+          `animation=${reduced.heroAnimation} duration=${reduced.heroDuration}`
+        );
+      }
       if (reduced.wordmarkOpacity === "1") pass(`${tag} footer wordmark is visible`);
       else fail(`${tag} footer wordmark is visible`, `opacity=${reduced.wordmarkOpacity}`);
       console.log(`       ${OUT}/${tag}-reduced-motion.png`);
 
       await page.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value: "no-preference" }]
+        features: [
+          { name: "prefers-reduced-motion", value: "no-preference" },
+          { name: "prefers-color-scheme", value: "dark" }
+        ]
+      });
+      await load(page, "/");
+      await sleep(400);
+      await capture(page, join(OUT, `${tag}-home-dark.png`));
+      console.log(`       ${OUT}/${tag}-home-dark.png`);
+
+      await page.send("Emulation.setEmulatedMedia", {
+        features: [
+          { name: "prefers-reduced-motion", value: "no-preference" },
+          { name: "prefers-color-scheme", value: "light" }
+        ]
       });
     }
   } finally {
