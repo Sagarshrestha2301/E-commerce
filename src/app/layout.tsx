@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
-import { Fraunces, Schibsted_Grotesk } from "next/font/google";
+import { cookies } from "next/headers";
+import { Bricolage_Grotesque, Mukta } from "next/font/google";
 import { appBaseUrl } from "@/lib/app-url";
 import "./globals.css";
 
-const display = Fraunces({
+const display = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  axes: ["opsz", "wdth"],
+  variable: "--font-bricolage",
   display: "swap"
 });
 
-const text = Schibsted_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-schibsted",
+const text = Mukta({
+  subsets: ["latin", "devanagari"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mukta",
   display: "swap"
 });
 
@@ -32,15 +35,22 @@ export const metadata: Metadata = {
   }
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The theme is a cookie, not an inline script: it lands in the server HTML,
+  // so the first paint is already the right theme and there is nothing for
+  // React to re-render on the client.
+  const stored = (await cookies()).get("aaram-theme")?.value;
+  const theme = stored === "dark" || stored === "light" ? stored : undefined;
+
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
+      data-theme={theme}
       className={`${display.variable} ${text.variable}`}
     >
       <body>{children}</body>
