@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { findOrderForCustomer, orderDto } from "@/server/services/orders";
 import { OrderActions } from "@/components/store/OrderActions";
+import { OrderStatusBadge } from "@/components/store/OrderStatusBadge";
 import { ReviewForm } from "@/components/store/ReviewForm";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function OrderDetailPage({
         <div>
           <Link
             href="/account/orders"
-            className="tap text-[11px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+            className="tap text-[11px] text-[var(--muted)] underline"
           >
             ← All orders
           </Link>
@@ -35,7 +36,7 @@ export default async function OrderDetailPage({
             Placed {new Date(order.placedAt).toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short" })}
           </p>
         </div>
-        <span className="badge">{order.customerStatus}</span>
+        <OrderStatusBadge status={order.customerStatus} />
       </div>
 
       <div className="mt-6">
@@ -120,7 +121,7 @@ export default async function OrderDetailPage({
 
         <aside className="space-y-4">
           <div className="card p-4 text-sm">
-            <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">Delivery address</h3>
+            <h3 className="text-[11px] text-[var(--muted)]">Delivery address</h3>
             {order.address ? (
               <p className="mt-2 leading-6">
                 {order.address.recipientName}<br />
@@ -135,7 +136,7 @@ export default async function OrderDetailPage({
             )}
           </div>
           <div className="card p-4 text-sm">
-            <h3 className="text-[11px] uppercase tracking-[0.14em] text-[var(--muted)]">Payment</h3>
+            <h3 className="text-[11px] text-[var(--muted)]">Payment</h3>
             <p className="mt-2">
               {order.payment ? `${order.payment.method.toUpperCase()} · ${order.payment.status.replace(/_/g, " ")}` : "—"}
             </p>

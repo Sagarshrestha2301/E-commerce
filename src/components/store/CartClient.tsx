@@ -121,7 +121,7 @@ export function CartClient() {
                       >
                         {item.productName}
                       </Link>
-                      <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                      <p className="mt-1 text-[11px] text-[var(--muted)]">
                         {[item.options.size, item.options.color].filter(Boolean).join(" · ")}
                       </p>
                     </div>
@@ -154,7 +154,7 @@ export function CartClient() {
                   </div>
                   <button
                     type="button"
-                    className="min-h-11 px-2 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)] underline transition-colors hover:text-[var(--danger)]"
+                    className="min-h-11 px-2 text-[10px] text-[var(--muted)] underline transition-colors hover:text-[var(--danger)]"
                     onClick={() => remove(item)}
                   >
                     Remove
@@ -166,7 +166,7 @@ export function CartClient() {
         </div>
         <Link
           href="/shop"
-          className="mt-4 inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.14em] underline"
+          className="mt-4 inline-flex min-h-11 items-center text-[11px] underline"
         >
           Continue shopping
         </Link>
@@ -183,7 +183,7 @@ export function CartClient() {
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Delivery</dt>
-            <dd className="text-[11px] uppercase tracking-[0.08em]">Calculated at checkout</dd>
+            <dd className="text-[11px]">Calculated at checkout</dd>
           </div>
         </dl>
         <div className="mt-4 flex justify-between border-t border-[var(--line)] pt-4 text-base">
@@ -203,7 +203,7 @@ export function CartClient() {
             </p>
           </div>
         )}
-        <p className="mt-4 text-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+        <p className="mt-4 text-center text-[10px] text-[var(--muted)]">
           COD · eSewa · Khalti
         </p>
       </aside>

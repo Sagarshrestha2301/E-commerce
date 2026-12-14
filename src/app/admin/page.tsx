@@ -289,7 +289,7 @@ export default async function AdminDashboardPage({
 
           {summary.pendingOrderList.length ? (
             <div className="mt-6">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <p className="text-[10px] text-[var(--muted)]">
                 Waiting longest
               </p>
               <ul className="mt-2 divide-y divide-line text-[12.5px]">
@@ -312,7 +312,7 @@ export default async function AdminDashboardPage({
 
           {summary.lowStockItems.length ? (
             <div className="mt-6">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+              <p className="text-[10px] text-[var(--muted)]">
                 Closest to selling out
               </p>
               <ul className="mt-2 divide-y divide-line text-[12.5px]">

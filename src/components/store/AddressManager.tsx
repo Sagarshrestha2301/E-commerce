@@ -177,7 +177,7 @@ export function AddressManager() {
                   <p className="mt-1 text-[11px] text-[var(--muted)]">{address.deliveryNotes}</p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap gap-3 text-[10px] uppercase tracking-[0.1em]">
+              <div className="flex flex-wrap gap-3 text-[10px]">
                 <button type="button" className="tap underline" onClick={() => startEdit(address)}>Edit</button>
                 {!address.isDefault ? (
                   <button type="button" className="tap underline" onClick={() => makeDefault(address.id)}>Set default</button>

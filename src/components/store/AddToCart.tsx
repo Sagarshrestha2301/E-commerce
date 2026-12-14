@@ -122,12 +122,14 @@ export function AddToCart({
                 }}
                 aria-label={`Colour: ${color.name}`}
                 aria-pressed={colorCode === color.code}
-                className={`flex h-11 w-11 items-center justify-center border ${
-                  colorCode === color.code ? "border-[var(--foreground)]" : "border-[var(--line)]"
+                className={`flex h-11 w-11 items-center justify-center rounded-full border-2 ${
+                  colorCode === color.code
+                    ? "border-[var(--text)]"
+                    : "border-transparent hover:border-[var(--line-strong)]"
                 }`}
               >
                 <span
-                  className="block h-6 w-6 border border-black/10"
+                  className="block h-7 w-7 rounded-full border border-black/10"
                   style={{ background: color.hex ?? "var(--surface-strong)" }}
                 />
               </button>
@@ -162,11 +164,11 @@ export function AddToCart({
                     setStatus("idle");
                   }}
                   aria-pressed={sizeCode === size.code}
-                  className={`min-h-11 min-w-11 border px-3 py-2 text-xs ${
+                  className={`min-h-11 min-w-11 rounded-full border px-4 py-2 text-[13px] font-semibold ${
                     sizeCode === size.code
-                      ? "border-[var(--foreground)] bg-[var(--foreground)] text-white"
-                      : "border-[var(--line)] bg-[var(--card)]"
-                  } ${!available ? "line-through opacity-40" : ""}`}
+                      ? "border-[var(--action)] bg-[var(--action)] text-[var(--on-action)]"
+                      : "border-[var(--line-strong)] bg-transparent text-[var(--text)] hover:border-[var(--text)]"
+                  } ${!available ? "line-through opacity-50" : ""}`}
                 >
                   {size.label}
                 </button>
@@ -177,7 +179,7 @@ export function AddToCart({
       ) : null}
 
       <div className="flex items-center gap-4">
-        <div className="flex items-center border border-[var(--line)] bg-[var(--card)]">
+        <div className="flex items-center rounded-full border border-[var(--line-strong)]">
           <button
             type="button"
             aria-label="Decrease quantity"
@@ -202,8 +204,12 @@ export function AddToCart({
       </div>
 
       {selected && !selected.purchasable ? (
-        <p className="text-xs uppercase tracking-[0.14em] text-[var(--danger)]">
-          This combination is currently out of stock
+        <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--danger)]">
+          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="8" cy="8" r="6.2" />
+            <path d="m4.4 11.6 7.2-7.2" />
+          </svg>
+          This combination is out of stock
         </p>
       ) : null}
       {error ? (

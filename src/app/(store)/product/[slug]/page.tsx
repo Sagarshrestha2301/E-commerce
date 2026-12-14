@@ -81,7 +81,13 @@ export default async function ProductPage({
           <p className="eyebrow">{product.audiences.join(" · ") || "AARAM"}</p>
           <h1 className="mt-4 text-[clamp(2.5rem,4.6vw,4rem)] leading-[1.02]">{product.name}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <p className="text-[1.2rem] tabular-nums">{product.price.formatted}</p>
+            <p
+              className={`text-[1.25rem] font-semibold tabular-nums ${
+                discount > 0 ? "text-action" : "text-ink"
+              }`}
+            >
+              {product.price.formatted}
+            </p>
             {product.compareAt ? (
               <p className="text-sm text-[var(--muted)] line-through">{product.compareAt.formatted}</p>
             ) : null}
@@ -185,7 +191,7 @@ export default async function ProductPage({
                 </p>
                 {review.title ? <p className="mt-2 text-sm">{review.title}</p> : null}
                 {review.body ? <p className="mt-2 text-[13px] leading-6 text-[var(--muted)]">{review.body}</p> : null}
-                <p className="mt-3 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+                <p className="mt-3 text-[12px] text-[var(--muted)]">
                   {review.user.displayName ?? "Verified customer"} · Verified purchase
                 </p>
               </article>

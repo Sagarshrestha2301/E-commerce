@@ -108,7 +108,7 @@ export function AdminActionButton({
         {busy ? "Working…" : label}
       </button>
       {open ? (
-        <form onSubmit={submit} className="mt-2 min-w-56 space-y-2 border border-[var(--line)] bg-white p-3 text-left shadow-sm">
+        <form onSubmit={submit} className="mt-2 min-w-56 space-y-2 border border-[var(--line)] bg-raised p-3 text-left shadow-sm">
           {fields.map((field) => (
             <div key={field.name}>
               <label className="label" htmlFor={`${endpoint}-${field.name}`}>{field.label}</label>

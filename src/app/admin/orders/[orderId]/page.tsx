@@ -22,7 +22,7 @@ export default async function AdminOrderDetailPage({
     <div>
       <Link
         href="/admin/orders"
-        className="inline-flex min-h-11 items-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+        className="inline-flex min-h-11 items-center text-[10px] text-[var(--muted)] underline"
       >
         ← All orders
       </Link>
@@ -145,7 +145,7 @@ export default async function AdminOrderDetailPage({
                     {new Date(entry.at).toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short" })}
                   </span>{" "}
                   · {entry.to.replace(/_/g, " ")} {entry.reason ? `— ${entry.reason}` : ""}{" "}
-                  <span className="uppercase text-[9px] text-[var(--muted)]">({entry.source})</span>
+                  <span className="text-[9px] text-[var(--muted)]">({entry.source})</span>
                 </li>
               ))}
             </ol>
@@ -206,8 +206,8 @@ export default async function AdminOrderDetailPage({
 
         <aside className="space-y-4">
           <div className="card p-4 text-sm">
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Payment</h3>
-            <p className="mt-2 uppercase">
+            <h3 className="text-[10px] text-[var(--muted)]">Payment</h3>
+            <p className="mt-2">
               {payment ? `${payment.method} · ${payment.status.replace(/_/g, " ")}` : "—"}
             </p>
             {payment ? (
@@ -223,7 +223,7 @@ export default async function AdminOrderDetailPage({
             </dl>
           </div>
           <div className="card p-4 text-sm">
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Delivery address</h3>
+            <h3 className="text-[10px] text-[var(--muted)]">Delivery address</h3>
             {order.address ? (
               <p className="mt-2 leading-6">
                 {order.address.recipientName}<br />

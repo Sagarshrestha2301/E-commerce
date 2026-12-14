@@ -18,7 +18,7 @@ export default async function AdminCustomerDetailPage({
     <div>
       <Link
         href="/admin/customers"
-        className="inline-flex min-h-11 items-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+        className="inline-flex min-h-11 items-center text-[10px] text-[var(--muted)] underline"
       >
         ← All customers
       </Link>

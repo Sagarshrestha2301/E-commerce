@@ -67,7 +67,7 @@ export default async function AdminPaymentsPage({
               <tr key={payment.publicId}>
                 <td><Link href={`/admin/orders/${payment.order.publicId}`} className="underline">{payment.order.orderNumber}</Link></td>
                 <td>{payment.order.user.displayName ?? payment.order.user.phone}</td>
-                <td className="uppercase">{payment.method}</td>
+                <td className="">{payment.method}</td>
                 <td>{formatPaisa(payment.amountPaisa)}</td>
                 <td><span className="badge">{payment.status.replace(/_/g, " ")}</span></td>
                 <td className="max-w-40 truncate text-[10px]" title={payment.providerReference ?? undefined}>

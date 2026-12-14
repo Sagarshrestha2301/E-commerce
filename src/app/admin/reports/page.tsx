@@ -36,7 +36,7 @@ export default async function AdminReportsPage() {
         Last 30 days. Gross order value is not recognised revenue; refunds are shown separately.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">
+        <span className="text-[10px] text-[var(--muted)]">
           Export CSV
         </span>
         {exports.map((entry) => (
@@ -56,7 +56,7 @@ export default async function AdminReportsPage() {
           ["Net after refunds", formatPaisa(sales.netPaisa)]
         ].map(([label, value]) => (
           <div key={label} className="card p-4">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">{label}</p>
+            <p className="text-[10px] text-[var(--muted)]">{label}</p>
             <p className="mt-2 text-lg tabular-nums">{value}</p>
           </div>
         ))}

@@ -21,7 +21,7 @@ export default async function AdminReturnDetailPage({
     <div>
       <Link
         href="/admin/returns"
-        className="inline-flex min-h-11 items-center text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+        className="inline-flex min-h-11 items-center text-[10px] text-[var(--muted)] underline"
       >
         ← All returns
       </Link>
@@ -119,7 +119,7 @@ export default async function AdminReturnDetailPage({
               </table>
             </div>
             <div className="mt-4">
-              <p className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)]">Customer reason</p>
+              <p className="text-[10px] text-[var(--muted)]">Customer reason</p>
               <p className="mt-1 text-sm">{request.customerReason}</p>
             </div>
           </section>
@@ -139,15 +139,15 @@ export default async function AdminReturnDetailPage({
 
         <aside className="space-y-4">
           <div className="card p-4 text-sm">
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Payment</h3>
-            <p className="mt-2 uppercase">{payment ? `${payment.method} · ${payment.status}` : "No payment"}</p>
+            <h3 className="text-[10px] text-[var(--muted)]">Payment</h3>
+            <p className="mt-2">{payment ? `${payment.method} · ${payment.status}` : "No payment"}</p>
             {payment ? <p className="mt-1 text-[11px] text-[var(--muted)]">{formatPaisa(payment.amountPaisa)}</p> : null}
             <p className="mt-3 text-[11px] text-[var(--muted)]">
               Refund totals cannot exceed the captured amount.
             </p>
           </div>
           <div className="card p-4 text-sm">
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">Refunds</h3>
+            <h3 className="text-[10px] text-[var(--muted)]">Refunds</h3>
             {request.refunds.length ? (
               request.refunds.map((refund) => (
                 <p key={refund.publicId} className="mt-1 text-[11px]">

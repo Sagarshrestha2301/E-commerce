@@ -25,7 +25,7 @@ export default async function InvoicePage({
       <div className="mb-4 flex items-center justify-between print:hidden">
         <Link
           href={`/admin/orders/${order.id}`}
-          className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+          className="text-[10px] text-[var(--muted)] underline"
         >
           ← Back to order
         </Link>
@@ -35,7 +35,7 @@ export default async function InvoicePage({
       <article className="print-sheet card p-8 text-[12px] leading-6">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-[var(--line)] pb-5">
           <div>
-            <h1 className="text-2xl uppercase tracking-[0.18em]">{storeName}</h1>
+            <h1 className="text-2xl">{storeName}</h1>
             <p className="mt-1 text-[11px] text-[var(--muted)]">
               {storeAddress}
               {storePhone ? ` · ${storePhone}` : ""}
@@ -54,7 +54,7 @@ export default async function InvoicePage({
 
         <section className="mt-5 grid gap-6 sm:grid-cols-2">
           <div>
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            <h3 className="text-[10px] text-[var(--muted)]">
               Billed to
             </h3>
             {order.address ? (
@@ -72,10 +72,10 @@ export default async function InvoicePage({
             ) : null}
           </div>
           <div className="sm:text-right">
-            <h3 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+            <h3 className="text-[10px] text-[var(--muted)]">
               Payment
             </h3>
-            <p className="mt-1 uppercase">
+            <p className="mt-1">
               {order.payment ? `${order.payment.method} · ${order.payment.status}` : "—"}
             </p>
             <p className="text-[11px] text-[var(--muted)]">

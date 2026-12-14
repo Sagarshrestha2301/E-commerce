@@ -35,7 +35,7 @@ export default async function SimulatePaymentPage({
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Provider</dt>
-            <dd className="uppercase">{attempt.provider}</dd>
+            <dd className="">{attempt.provider}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Amount</dt>
@@ -43,7 +43,7 @@ export default async function SimulatePaymentPage({
           </div>
           <div className="flex justify-between">
             <dt className="text-[var(--muted)]">Current status</dt>
-            <dd className="uppercase">{attempt.paymentStatus}</dd>
+            <dd className="">{attempt.paymentStatus}</dd>
           </div>
         </dl>
         <div className="mt-6 border-t border-[var(--line)] pt-6">

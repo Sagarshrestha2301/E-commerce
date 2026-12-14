@@ -23,7 +23,7 @@ export default async function PackingSlipPage({
       <div className="mb-4 flex items-center justify-between print:hidden">
         <Link
           href={`/admin/orders/${order.id}`}
-          className="text-[10px] uppercase tracking-[0.12em] text-[var(--muted)] underline"
+          className="text-[10px] text-[var(--muted)] underline"
         >
           ← Back to order
         </Link>
@@ -33,7 +33,7 @@ export default async function PackingSlipPage({
       <article className="print-sheet card p-8 text-[12px] leading-6">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-[var(--line)] pb-5">
           <div>
-            <h1 className="text-2xl uppercase tracking-[0.18em]">{storeName}</h1>
+            <h1 className="text-2xl">{storeName}</h1>
             <p className="mt-1 text-[11px] text-[var(--muted)]">Packing slip</p>
           </div>
           <div className="text-right">
@@ -47,7 +47,7 @@ export default async function PackingSlipPage({
         </header>
 
         <section className="mt-5">
-          <h2 className="text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+          <h2 className="text-[10px] text-[var(--muted)]">
             Ship to
           </h2>
           {order.address ? (

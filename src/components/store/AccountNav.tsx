@@ -39,9 +39,9 @@ export function AccountNav({ isStaff }: { isStaff: boolean }) {
               <Link
                 href={href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 md:border-b-0 md:border-l-2 ${
+                className={`flex min-h-11 items-center whitespace-nowrap border-b-2 border-dashed px-3 md:border-b-0 md:border-l-2 ${
                   current
-                    ? "border-[var(--accent)] bg-[var(--surface)]"
+                    ? "border-[var(--action)] bg-[var(--surface)]"
                     : "border-transparent text-[var(--muted)] hover:text-ink"
                 }`}
               >

@@ -53,7 +53,7 @@ export function InspectionForm({ returnId, items }: { returnId: string; items: I
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4 border border-[var(--line)] bg-white p-4">
+    <form onSubmit={submit} className="space-y-4 border border-[var(--line)] bg-raised p-4">
       <h3 className="text-lg">Record inspection</h3>
       <p className="text-[11px] text-[var(--muted)]">
         Only the restock quantity increases on-hand stock. Damaged or defective items should not be restocked.

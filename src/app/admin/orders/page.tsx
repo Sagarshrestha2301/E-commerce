@@ -73,7 +73,7 @@ function OrderCard({ order, canManage }: { order: AdminOrder; canManage: boolean
         <p className="mt-1.5 truncate text-[10.5px] text-[var(--muted)]">
           {order.customer?.displayName ?? order.customer?.phone ?? "Customer"}
         </p>
-        <div className="mt-2 flex items-center justify-between gap-2 text-[9.5px] uppercase tracking-[0.08em] text-[var(--muted)]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[9.5px] text-[var(--muted)]">
           <span>
             {units} {units === 1 ? "item" : "items"}
           </span>
@@ -193,7 +193,7 @@ export default async function AdminOrdersPage({
               return (
                 <section key={column.key} className="board-col" aria-label={column.label}>
                   <header className="flex items-center justify-between gap-2 px-1 pb-2">
-                    <h3 className="text-[10px] uppercase tracking-[0.14em]">{column.label}</h3>
+                    <h3 className="text-[10px]">{column.label}</h3>
                     <span className="badge">{columnOrders.length}</span>
                   </header>
                   <div className="space-y-2">
@@ -246,7 +246,7 @@ export default async function AdminOrdersPage({
                   <td>{order.customer?.displayName ?? order.customer?.phone}</td>
                   <td>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</td>
                   <td className="whitespace-nowrap">{order.totals.grandTotal}</td>
-                  <td className="whitespace-nowrap uppercase">
+                  <td className="whitespace-nowrap">
                     {order.payment ? `${order.payment.method} · ${order.payment.status}` : "—"}
                   </td>
                   <td>

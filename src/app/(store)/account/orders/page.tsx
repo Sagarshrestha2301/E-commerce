@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { OrderStatusBadge } from "@/components/store/OrderStatusBadge";
 import { listOrdersForCustomer } from "@/server/services/orders";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function OrdersPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="badge">{order.customerStatus}</span>
+                  <OrderStatusBadge status={order.customerStatus} />
                   <p className="mt-2 text-sm">{order.totals.grandTotal}</p>
                 </div>
               </div>

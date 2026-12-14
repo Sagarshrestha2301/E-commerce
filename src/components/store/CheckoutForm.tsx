@@ -221,7 +221,7 @@ export function CheckoutForm() {
             <h2 className="text-xl">1. Delivery address</h2>
             <button
               type="button"
-              className="inline-flex min-h-11 items-center text-[11px] uppercase tracking-[0.12em] underline"
+              className="inline-flex min-h-11 items-center text-[11px] underline"
               onClick={() => setShowAddressForm((value) => !value)}
             >
               {showAddressForm ? "Use saved address" : "Add new address"}

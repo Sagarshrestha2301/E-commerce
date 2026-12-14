@@ -73,7 +73,7 @@ export function RolePermissionEditor({
           </caption>
           <thead>
             <tr>
-              <th scope="col" className="sticky left-0 bg-white">
+              <th scope="col" className="sticky left-0 bg-raised">
                 Permission
               </th>
               {roles.map((role) => (
@@ -90,7 +90,7 @@ export function RolePermissionEditor({
               <tr key={permission}>
                 <th
                   scope="row"
-                  className="sticky left-0 bg-white text-left font-mono text-[11px] font-normal"
+                  className="sticky left-0 bg-raised text-left font-mono text-[11px] font-normal"
                 >
                   {permission}
                 </th>
