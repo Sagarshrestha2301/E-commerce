@@ -49,3 +49,7 @@ docs/
 
 # Generated Prisma client (recreated by `npm install` / `prisma generate`)
 src/generated/
+
+# Local development database (npm run db:start)
+.pgdata/
+.pgpw.txt

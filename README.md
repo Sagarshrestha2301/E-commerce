@@ -83,6 +83,21 @@ The Prisma Dev ports are allocated dynamically; update `DATABASE_URL` after a
 restart if the printed URL changes. On Windows the dev server must be started
 detached with `-d`, otherwise it exits with the terminal.
 
+### Start the local database
+
+This project keeps a PostgreSQL cluster in `.pgdata` on port 51214. Git ignores
+that folder. The connection string is already in `.env`.
+
+```bash
+npm run db:start   # start the database
+npm run db:stop    # stop it when you finish for the day
+npm run db:seed    # load the demo catalogue (first run only)
+```
+
+If the terminal says `pg_ctl` was not found, add the PostgreSQL `bin` folder to
+your PATH. If PostgreSQL stops with a shared memory error (code 487), run
+`npm run db:stop`, then `npm run db:start` again.
+
 ### Demo sign-in
 
 Phone OTP is used for every account. In development (`OTP_DEV_MODE=true`) the
