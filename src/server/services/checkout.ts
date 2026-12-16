@@ -14,6 +14,7 @@ type CheckoutInput = {
   couponCode?: string | null;
   paymentMethod: "cod" | "esewa" | "khalti";
   customerNote?: string | null;
+  expectedGrandTotalPaisa?: number | null;
 };
 
 const cartForCheckout = {
@@ -283,6 +284,16 @@ export async function placeOrder(
             })),
             { deliveryFeePaisa, discountPaisa }
           );
+
+          if (
+            input.expectedGrandTotalPaisa !== undefined &&
+            input.expectedGrandTotalPaisa !== null &&
+            input.expectedGrandTotalPaisa !== totals.grandTotalPaisa
+          ) {
+            throw errors.priceChanged(
+              buildQuote(cart, deliveryFeePaisa, discountPaisa, Boolean(discountPaisa))
+            );
+          }
 
           const sorted = [...cart.items].sort((a, b) =>
             a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0

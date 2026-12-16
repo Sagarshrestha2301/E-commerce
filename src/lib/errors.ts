@@ -23,6 +23,13 @@ export const errors = {
     new ApiError(404, "NOT_FOUND", message),
   conflict: (message = "Request conflicts with the current state", details?: unknown) =>
     new ApiError(409, "CONFLICT", message, details),
+  priceChanged: (details?: unknown) =>
+    new ApiError(
+      409,
+      "PRICE_CHANGED",
+      "Your order total has changed. Review the new total and try again.",
+      details
+    ),
   unprocessable: (message = "Request cannot be processed", details?: unknown) =>
     new ApiError(422, "UNPROCESSABLE", message, details),
   tooMany: (message = "Too many requests. Please try again later.") =>

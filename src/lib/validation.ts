@@ -47,6 +47,7 @@ export const checkoutQuoteSchema = z.object({
 
 export const placeOrderSchema = checkoutQuoteSchema.extend({
   customerNote: z.string().trim().max(1000).optional().nullable(),
+  expectedGrandTotalPaisa: z.coerce.number().int().min(0).optional(),
   termsAccepted: z.literal(true)
 });
 
