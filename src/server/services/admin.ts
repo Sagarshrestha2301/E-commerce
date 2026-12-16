@@ -895,6 +895,76 @@ export async function createCoupon(
   return { id: coupon.publicId };
 }
 
+export async function getCoupon(publicId: string) {
+  const coupon = await prisma.coupon.findUnique({
+    where: { publicId },
+    include: { _count: { select: { redemptions: true } } }
+  });
+  if (!coupon) throw errors.notFound("Coupon not found");
+  return coupon;
+}
+
+export async function updateCoupon(
+  adminId: bigint,
+  publicId: string,
+  input: {
+    code?: string;
+    description?: string | null;
+    discountType?: "fixed" | "percentage";
+    discountValue?: number;
+    maxDiscountPaisa?: number | null;
+    minimumOrderPaisa?: number;
+    usageLimitTotal?: number | null;
+    usageLimitUser?: number | null;
+    startsAt?: string | null;
+    endsAt?: string | null;
+    isActive?: boolean;
+  }
+) {
+  const coupon = await prisma.coupon.findUnique({ where: { publicId } });
+  if (!coupon) throw errors.notFound("Coupon not found");
+  if (input.code !== undefined && input.code !== coupon.code) {
+    const clash = await prisma.coupon.findUnique({ where: { code: input.code } });
+    if (clash) throw errors.conflict("A coupon with this code already exists");
+  }
+  const updated = await prisma.coupon.update({
+    where: { id: coupon.id },
+    data: {
+      ...(input.code !== undefined ? { code: input.code } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.discountType !== undefined ? { discountType: input.discountType } : {}),
+      ...(input.discountValue !== undefined ? { discountValue: BigInt(input.discountValue) } : {}),
+      ...(input.maxDiscountPaisa !== undefined
+        ? {
+            maxDiscountPaisa:
+              input.maxDiscountPaisa === null ? null : BigInt(input.maxDiscountPaisa)
+          }
+        : {}),
+      ...(input.minimumOrderPaisa !== undefined
+        ? { minimumOrderPaisa: BigInt(input.minimumOrderPaisa) }
+        : {}),
+      ...(input.usageLimitTotal !== undefined ? { usageLimitTotal: input.usageLimitTotal } : {}),
+      ...(input.usageLimitUser !== undefined ? { usageLimitUser: input.usageLimitUser } : {}),
+      ...(input.startsAt !== undefined
+        ? { startsAt: input.startsAt ? new Date(input.startsAt) : null }
+        : {}),
+      ...(input.endsAt !== undefined
+        ? { endsAt: input.endsAt ? new Date(input.endsAt) : null }
+        : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {})
+    },
+    include: { _count: { select: { redemptions: true } } }
+  });
+  await recordAudit({
+    actorUserId: adminId,
+    action: "coupon.updated",
+    entityType: "coupon",
+    entityId: updated.publicId,
+    after: { changed: Object.keys(input) }
+  });
+  return updated;
+}
+
 export async function deactivateCoupon(adminId: bigint, publicId: string) {
   const coupon = await prisma.coupon.findUnique({ where: { publicId } });
   if (!coupon) throw errors.notFound("Coupon not found");

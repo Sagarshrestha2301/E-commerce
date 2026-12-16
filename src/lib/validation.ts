@@ -137,6 +137,20 @@ export const couponSchema = z.object({
   isActive: z.boolean().default(true)
 });
 
+export const couponUpdateSchema = z.object({
+  code: z.string().trim().min(2).max(60).transform((value) => value.toUpperCase()).optional(),
+  description: z.string().trim().max(500).optional().nullable(),
+  discountType: z.enum(["fixed", "percentage"]).optional(),
+  discountValue: z.coerce.number().int().min(1).optional(),
+  maxDiscountPaisa: z.coerce.number().int().min(0).optional().nullable(),
+  minimumOrderPaisa: z.coerce.number().int().min(0).optional(),
+  usageLimitTotal: z.coerce.number().int().min(1).optional().nullable(),
+  usageLimitUser: z.coerce.number().int().min(1).optional().nullable(),
+  startsAt: z.string().datetime().optional().nullable(),
+  endsAt: z.string().datetime().optional().nullable(),
+  isActive: z.boolean().optional()
+});
+
 export const staffSchema = z.object({
   phone: phoneSchema,
   displayName: z.string().trim().min(2).max(120),
