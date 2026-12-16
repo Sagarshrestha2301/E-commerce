@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch, formatNpr, idempotencyKey } from "@/lib/client";
+import { ApiClientError, apiFetch, formatNpr, idempotencyKey } from "@/lib/client";
 
 type Address = {
   id: string;
@@ -176,6 +176,7 @@ export function CheckoutForm() {
           couponCode: couponApplied,
           paymentMethod,
           customerNote: customerNote || null,
+          expectedGrandTotalPaisa: quote.grandTotalPaisa,
           termsAccepted: true
         })
       });
@@ -191,6 +192,11 @@ export function CheckoutForm() {
       router.refresh();
     } catch (error) {
       keyRef.current = idempotencyKey("order");
+      if (error instanceof ApiClientError && error.code === "PRICE_CHANGED") {
+        await calculateQuote();
+        setMessage(error.message);
+        return;
+      }
       setMessage(error instanceof Error ? error.message : "Could not place the order");
       setBusy(false);
     }
