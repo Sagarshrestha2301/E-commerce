@@ -131,7 +131,22 @@ test("reviews require a verified purchase and cannot self-assign a moderation st
         (review: { id: string }) => review.id === created.body.data.id
       )
     );
+    const listing = await new Client().get(
+      `/api/v1/catalog/products/${delivered.slug}/reviews?limit=5`
+    );
+    assert.equal(listing.status, 200, JSON.stringify(listing.body));
+    assert.ok(
+      listing.body.data.some(
+        (review: { id: string }) => review.id === created.body.data.id
+      )
+    );
+    assert.ok(listing.body.meta.total >= 1);
+    assert.equal(listing.body.meta.limit, 5);
   }
+  const unknownProduct = await new Client().get(
+    "/api/v1/catalog/products/no-such-product/reviews"
+  );
+  assert.equal(unknownProduct.status, 404);
 
   const customerModeration = await buyer.client.post(
     `/api/v1/admin/reviews/${created.body.data.id}/hide`,
