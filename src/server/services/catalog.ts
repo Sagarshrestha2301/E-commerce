@@ -274,3 +274,26 @@ export async function listPublishedReviews(productPublicId: string) {
     include: { user: { select: { displayName: true } } }
   });
 }
+
+export async function listPublishedReviewsForSlug(slug: string, page = 1, limit = 20) {
+  const product = await prisma.product.findFirst({
+    where: { slug, status: "active", publishedAt: { not: null } },
+    select: { publicId: true }
+  });
+  if (!product) throw errors.notFound("Product not found");
+  const where = {
+    status: "published" as const,
+    product: { publicId: product.publicId, status: "active" as const }
+  };
+  const [total, reviews] = await Promise.all([
+    prisma.review.count({ where }),
+    prisma.review.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: { user: { select: { displayName: true } } }
+    })
+  ]);
+  return { total, reviews };
+}
