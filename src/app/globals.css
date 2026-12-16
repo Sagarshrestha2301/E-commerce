@@ -942,11 +942,11 @@ img {
   z-index: 40;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.875rem;
-  padding: 0.6rem 1.1rem;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--pill);
+  border-radius: 50%;
   background: var(--raised);
   color: var(--text);
   font-size: 0.85rem;
@@ -967,15 +967,6 @@ img {
   }
 }
 
-@media (max-width: 639px) {
-  .wa-tag {
-    padding: 0.75rem 1rem;
-  }
-
-  .wa-tag-label {
-    display: none;
-  }
-}
 
 /* ---------------------------------------------------------- skeletons */
 

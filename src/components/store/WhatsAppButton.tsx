@@ -30,8 +30,7 @@ export function WhatsAppButton({ phone }: { phone: string }) {
       aria-label="Order or ask for help on WhatsApp"
       className="wa-tag"
     >
-      <WhatsAppIcon className="h-[18px] w-[18px] shrink-0" />
-      <span className="wa-tag-label">Order on WhatsApp</span>
+      <WhatsAppIcon className="h-6 w-6 shrink-0" />
     </a>
   );
 }

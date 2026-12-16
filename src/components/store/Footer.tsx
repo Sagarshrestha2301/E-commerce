@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { whatsappHref } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "./WhatsAppIcon";
 
 const columns = [
   {
@@ -54,9 +55,11 @@ export function Footer({ contactPhone, contactEmail }: { contactPhone: string; c
               href={whatsappHref(contactPhone, "Hi AARAM, I'd like help with an order.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-11 items-center hover:text-on-band"
+              aria-label="Order on WhatsApp"
+              title="Order on WhatsApp"
+              className="flex min-h-11 min-w-11 items-center justify-start hover:text-on-band"
             >
-              Order on WhatsApp
+              <WhatsAppIcon className="h-5 w-5" />
             </a>
           </div>
         </div>
