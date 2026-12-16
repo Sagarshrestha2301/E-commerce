@@ -333,3 +333,61 @@ test("guest checkout is not possible", async () => {
   assert.equal(response.status, 401);
   assert.equal((await guest.post("/api/v1/checkout/quote", { paymentMethod: "cod" })).status, 401);
 });
+
+test("a stale expected total returns PRICE_CHANGED and creates no order", async () => {
+  const product = await stockedProduct(3, 150000);
+  const customer = await login();
+  const address = await createAddress(customer.client);
+  await addToCart(customer.client, product.variantId, 1);
+
+  const quote = await customer.client.post("/api/v1/checkout/quote", {
+    addressId: address.id,
+    paymentMethod: "cod"
+  });
+  assert.equal(quote.status, 200, JSON.stringify(quote.body));
+  const seenTotal = quote.body.data.grandTotalPaisa as number;
+
+  const mismatched = await customer.client.post(
+    "/api/v1/checkout/orders",
+    orderBody(address.id, { expectedGrandTotalPaisa: seenTotal - 100 }),
+    { "idempotency-key": `stale-${Date.now()}` }
+  );
+  assert.equal(mismatched.status, 409);
+  assert.equal(mismatched.body.error.code, "PRICE_CHANGED");
+  assert.equal(mismatched.body.error.details.grandTotalPaisa, seenTotal);
+
+  // The store raises the price after the customer saw the quote.
+  await sql(
+    `UPDATE products SET base_price_paisa = base_price_paisa + 50000
+      WHERE id = (SELECT product_id FROM product_variants WHERE public_id = $1)`,
+    [product.variantId]
+  );
+  const priceChanged = await customer.client.post(
+    "/api/v1/checkout/orders",
+    orderBody(address.id, { expectedGrandTotalPaisa: seenTotal }),
+    { "idempotency-key": `raised-${Date.now()}` }
+  );
+  assert.equal(priceChanged.status, 409);
+  assert.equal(priceChanged.body.error.code, "PRICE_CHANGED");
+  assert.equal(priceChanged.body.error.details.grandTotalPaisa, seenTotal + 50000);
+
+  const orders = await sqlOne<{ count: string }>(
+    "SELECT count(*) FROM orders WHERE user_id = (SELECT id FROM users WHERE phone_e164 = $1)",
+    [customer.phone]
+  );
+  assert.equal(orders?.count, "0", "no order is created for a stale total");
+  const cart = await customer.client.get("/api/v1/cart");
+  assert.equal(cart.body.data.itemCount, 1, "cart survives the price change");
+  const stock = await sqlOne<{ reserved_qty: number }>(
+    "SELECT reserved_qty FROM inventory WHERE variant_id = $1",
+    [product.internalVariantId]
+  );
+  assert.equal(stock?.reserved_qty, 0, "no stock is reserved for a stale total");
+
+  const accepted = await customer.client.post(
+    "/api/v1/checkout/orders",
+    orderBody(address.id, { expectedGrandTotalPaisa: seenTotal + 50000 }),
+    { "idempotency-key": `fresh-${Date.now()}` }
+  );
+  assert.equal(accepted.status, 201, JSON.stringify(accepted.body));
+});
