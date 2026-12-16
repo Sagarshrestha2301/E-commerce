@@ -1157,20 +1157,21 @@ details[open] > *:not(summary) {
 }
 
 .footer-wordmark {
-  /* Measured width of the five glyphs, trailing spacing included, divided by
-     the font size. The ratio holds at every size. */
-  --wordmark-size: min(25vw, 19rem);
-  --wordmark-glyphs: calc(2.858 * var(--wordmark-size));
+  /* The word is sized to the footer width, so it fills the row with its
+     normal letter gaps: 2.608 is the measured word width divided by the font
+     size. */
   font-family: var(--font-display);
   font-weight: 700;
   font-variation-settings: "wdth" 88;
-  font-size: var(--wordmark-size);
+  /* Fallback if the browser cannot measure the box. */
+  font-size: min(25vw, 19rem);
+  font-size: calc(100cqw / 2.608);
   line-height: 0.76;
+  white-space: nowrap;
   letter-spacing: -0.05em;
   color: transparent;
   -webkit-text-stroke: 1px color-mix(in srgb, var(--on-band) 32%, transparent);
   user-select: none;
-  transition: letter-spacing 520ms var(--ease-out);
 }
 
 /* Only the letter under the pointer lights up. */
@@ -1185,32 +1186,10 @@ details[open] > *:not(summary) {
   -webkit-text-stroke-color: var(--highlight);
 }
 
-@media (max-width: 639px) {
-  .footer-wordmark {
-    --wordmark-size: 24vw;
-    --wordmark-glyphs: calc(2.904 * var(--wordmark-size));
-  }
-}
-
-/* On hover the four letter gaps take up the rest of the footer width, so the
-   word ends flush with the right edge. Falls back to colour only if the
-   browser cannot measure the box. */
-@supports (container-type: inline-size) {
-  .footer-wordmark:hover {
-    letter-spacing: calc((100cqw - var(--wordmark-glyphs)) / 4);
-  }
-}
-
-/* Reduced motion: the word keeps its width and the hovered letter still lights
-   up, with no fade or movement. */
+/* Reduced motion: the hovered letter still lights up, with no fade. */
 @media (prefers-reduced-motion: reduce) {
-  .footer-wordmark,
   .footer-wordmark span {
     transition: none;
-  }
-
-  .footer-wordmark:is(:hover, :active) {
-    letter-spacing: -0.05em;
   }
 }
 

@@ -36,8 +36,7 @@ const columns = [
 export function Footer({ contactPhone, contactEmail }: { contactPhone: string; contactEmail: string }) {
   return (
     <footer className="band mt-20">
-      <div aria-hidden="true" className="woven-band" />
-      <div className="shell relative grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-10">
+      <div className="relative grid gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:flex lg:justify-between lg:gap-8">
         <div>
           <p className="font-display text-[2rem] leading-none tracking-[-0.03em]">AARAM</p>
           <p className="mt-4 max-w-xs text-[14px] leading-6 text-on-band/70">
@@ -83,16 +82,16 @@ export function Footer({ contactPhone, contactEmail }: { contactPhone: string; c
         ))}
       </div>
 
-      <div className="shell wordmark-box overflow-hidden pb-2 pt-8">
+      <div className="wordmark-box overflow-hidden px-4 pb-2 pt-8 sm:px-6">
         <p aria-hidden="true" className="footer-wordmark">
           <span>A</span><span>A</span><span>R</span><span>A</span><span>M</span>
         </p>
       </div>
 
       <div className="border-t border-on-band/15">
-        <div className="shell flex flex-col gap-2 py-5 text-[12px] text-on-band/65 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 px-4 py-5 text-[12px] text-on-band/65 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© {new Date().getFullYear()} AARAM · Prices in NPR</p>
-          <p className="sm:pr-56">Cash on delivery · eSewa · Khalti</p>
+          <p className="sm:pr-20">Cash on delivery · eSewa · Khalti</p>
         </div>
       </div>
     </footer>
