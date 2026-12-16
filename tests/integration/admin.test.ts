@@ -355,3 +355,68 @@ test("audit trail is readable and records sensitive operations", async () => {
   const customer = await login();
   assert.equal((await customer.client.get("/api/v1/admin/audit-logs")).status, 403);
 });
+
+test("a coupon can be read and updated through the admin API", async () => {
+  const owner = await loginOwner();
+  const code = `EDIT-${Date.now().toString(36).toUpperCase()}`;
+  const created = await owner.client.post("/api/v1/admin/coupons", {
+    code,
+    discountType: "fixed",
+    discountValue: 20000,
+    minimumOrderPaisa: 50000,
+    isActive: true
+  });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const couponId = created.body.data.id as string;
+
+  const read = await owner.client.get(`/api/v1/admin/coupons/${couponId}`);
+  assert.equal(read.status, 200, JSON.stringify(read.body));
+  assert.equal(read.body.data.code, code);
+  assert.equal(read.body.data.discountValue, 20000);
+
+  const updated = await owner.client.patch(`/api/v1/admin/coupons/${couponId}`, {
+    discountValue: 25000,
+    description: "Updated by test",
+    isActive: false
+  });
+  assert.equal(updated.status, 200, JSON.stringify(updated.body));
+  assert.equal(updated.body.data.discountValue, 25000);
+  assert.equal(updated.body.data.description, "Updated by test");
+  assert.equal(updated.body.data.isActive, false);
+
+  const reread = await owner.client.get(`/api/v1/admin/coupons/${couponId}`);
+  assert.equal(reread.status, 200);
+  assert.equal(reread.body.data.discountValue, 25000);
+
+  const otherCode = `OTHER-${Date.now().toString(36).toUpperCase()}`;
+  const other = await owner.client.post("/api/v1/admin/coupons", {
+    code: otherCode,
+    discountType: "fixed",
+    discountValue: 1000,
+    minimumOrderPaisa: 0,
+    isActive: true
+  });
+  assert.equal(other.status, 201, JSON.stringify(other.body));
+  const clash = await owner.client.patch(`/api/v1/admin/coupons/${couponId}`, {
+    code: otherCode
+  });
+  assert.equal(clash.status, 409);
+
+  const invalid = await owner.client.patch(`/api/v1/admin/coupons/${couponId}`, {
+    discountValue: 0
+  });
+  assert.equal(invalid.status, 400);
+
+  const missing = await owner.client.get(
+    "/api/v1/admin/coupons/00000000-0000-4000-8000-000000000000"
+  );
+  assert.equal(missing.status, 404);
+
+  const { phone } = await createStaff(["staff"]);
+  const staff = await login(new Client(), phone);
+  assert.equal((await staff.client.get(`/api/v1/admin/coupons/${couponId}`)).status, 403);
+  assert.equal(
+    (await staff.client.patch(`/api/v1/admin/coupons/${couponId}`, { isActive: true })).status,
+    403
+  );
+});
